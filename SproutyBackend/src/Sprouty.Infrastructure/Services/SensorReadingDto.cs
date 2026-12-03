@@ -1,9 +1,13 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 
 namespace Sprouty.Infrastructure.Services;
 
 public sealed class SensorReadingDto
 {
+    [JsonPropertyName("deviceCode")]
+    public string DeviceCode { get; set; } = string.Empty;
+
     [JsonPropertyName("temperature")]
     public double Temperature { get; set; }
 
@@ -27,32 +31,40 @@ public sealed class SensorReadingDto
 
 public interface ISensorReadingStore
 {
-    SensorReadingDto? LatestReading { get; }
+    bool TryDequeue(out SensorReadingDto? reading);
     void Update(SensorReadingDto reading);
 }
 
 public sealed class InMemorySensorReadingStore : ISensorReadingStore
 {
-    private readonly object _lock = new();
-    private SensorReadingDto? _latest;
+    private const int MaxQueueSize = 1000;
 
-    public SensorReadingDto? LatestReading
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _latest;
-            }
-        }
-    }
+    private readonly ConcurrentQueue<SensorReadingDto> _readings = new();
+    private int _count;
 
     public void Update(SensorReadingDto reading)
     {
-        lock (_lock)
+        reading.ReceivedAtUtc = DateTime.UtcNow;
+
+        _readings.Enqueue(reading);
+        int count = Interlocked.Increment(ref _count);
+
+        while (count > MaxQueueSize && _readings.TryDequeue(out _))
         {
-            reading.ReceivedAtUtc = DateTime.UtcNow;
-            _latest = reading;
+            count = Interlocked.Decrement(ref _count);
         }
+    }
+
+    public bool TryDequeue(out SensorReadingDto? reading)
+    {
+        if (_readings.TryDequeue(out var result))
+        {
+            Interlocked.Decrement(ref _count);
+            reading = result;
+            return true;
+        }
+
+        reading = null;
+        return false;
     }
 }

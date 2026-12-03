@@ -97,6 +97,22 @@ namespace Sprouty.Application.Services
             };
         }
 
+        public async Task<PlantStatusResponseDto> AddDeviceReadingAsync( string deviceCode, AddSensorReadingRequestDto request)
+        {
+            if (string.IsNullOrWhiteSpace(deviceCode))
+                throw new DeviceUnauthorizedException();
+
+            var sensor = await _repository.GetSensorByDeviceCodeAsync(
+                deviceCode.Trim());
+
+            if (sensor == null)
+                throw new DeviceUnauthorizedException();
+
+            await AddReadingAsync(sensor.Id, request);
+
+            return await ProcessReadingAsync(sensor.Id);
+        }
+
 
         public async Task<PlantStatusResponseDto> ProcessReadingAsync(Guid sensorId)
         {
