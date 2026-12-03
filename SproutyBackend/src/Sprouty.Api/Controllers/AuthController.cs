@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Sprouty.Application.DTOs.Auth;
 using Sprouty.Application.Interfaces;
 
@@ -6,6 +7,7 @@ namespace Sprouty.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting(Program.AuthRateLimitPolicy)]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

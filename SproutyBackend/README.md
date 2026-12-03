@@ -85,7 +85,7 @@ SproutyBackend/
 |---|---|
 | `users` | User accounts (hashed passwords, role) |
 | `plants` | Plants owned by users |
-| `plant_types` | Plant types (Basil, Mint, Flowers, Generic are seeded) |
+| `plant_types` | 12 seeded plant types: Basil, Mint, Flowers, Generic, Rosemary, Parsley, Aloe vera, Cactus, Snake plant, Pothos, Peace lily, Rose |
 | `plant_requirements` | Ideal moisture, temperature, humidity and light ranges per type |
 | `sensors` | Sensors linked to plants (`Active` / `Offline`) |
 | `sensor_readings` | Recorded sensor measurements |
@@ -95,7 +95,9 @@ SproutyBackend/
 
 **Delete behaviour:** deleting a plant also deletes its sensors, readings, status history and notifications (cascade delete).
 
-**Migrations:** `InitialCreate`, `UpdatePlantLightRanges`, `AddPasswordResetTokens`.
+**Migrations:** `InitialCreate`, `UpdatePlantLightRanges`, `AddPasswordResetTokens`, `AddPlantLibraryV2` (8 more plant types).
+
+The ranges of the new types are approximations from general care guidance; light ranges are provisional until the LDR sensor is calibrated.
 
 ---
 
@@ -179,7 +181,7 @@ Run the **https** profile from Visual Studio (or press **Ctrl + F5** to run with
 1. `POST /api/auth/register` (or `login`) and copy the `token` from the response.
 2. Click **Authorize** and paste the token.
 3. `GET /api/plant-types` and copy a plant type `id`.
-4. `POST /api/plants` to add a plant; the response includes its `id` and its `sensorId`.
+4. `POST /api/plants` to add a plant; the response includes its `id`, its `sensorId` and its `deviceCode`.
 5. `POST /api/plants/{plantId}/readings` with a reading such as `{ "moisture": 20, "temperature": 22, "humidity": 50, "light": 1500 }`. The plant status becomes `NeedsWater` and a notification is created.
 6. `GET /api/notifications` to see the alert.
 
@@ -218,7 +220,7 @@ Run the **https** profile from Visual Studio (or press **Ctrl + F5** to run with
 | PUT | `/{id}` | Update a plant. **Changing the plant type clears the plant's old readings, status history and notifications** so the plant starts fresh with the new type's ranges. Changing only the name or image keeps all data. |
 | DELETE | `/{id}` | Delete a plant with its sensors, readings, statuses and notifications. Returns **204**. |
 
-Validation: `nickname` is required (1–100 characters). `imageUrl` is optional; if sent it must be a valid `http://` or `https://` link of 500 characters or fewer.
+Validation: `nickname` is required (1–100 characters). `imageUrl` is optional; if sent it must be a valid `http://` or `https://` link of 500 characters or fewer, or an app photo path such as `/images/basil.jpg` (jpg, jpeg, png, webp or svg). Base64 images are rejected.
 
 ### Plant Readings 🔒: `/api/plants/{plantId}`
 
@@ -244,8 +246,14 @@ Reading ranges: moisture and humidity 0–100 (%), temperature −40 to 85 (°C)
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/{sensorId}/readings` | Send a reading directly from a sensor device (e.g. ESP32). |
-| POST | `/{sensorId}/process` | Compute the plant status from the sensor's latest reading. |
+| POST | `/{sensorId}/readings` | Send a reading from the device (e.g. ESP32). Saves it **and** computes the status. Returns **200** `{ reading, status }`. |
+| POST | `/{sensorId}/process` | Recompute the plant status from the sensor's latest saved reading (for older firmware). |
+
+Both need the header `X-Device-Code: <deviceCode>` (shown on the plant page and in `GET /api/plants/{id}`). A missing or wrong code returns **401** `"Invalid or missing device code."`. For experiments only, `"Devices": { "RequireDeviceCode": false }` turns the check off.
+
+### Health: `/health`
+
+`GET /health` returns **200** `{ "status": "Healthy", ... }` when the API is running and the database is reachable, otherwise **503**.
 
 ### Plant Status Values
 
@@ -263,14 +271,16 @@ Statuses are returned as names (for example `"status": "NeedsWater"`):
 | 7 | AirTooDry | Humidity is too low |
 | 8 | AirTooHumid | Humidity is too high |
 
-A notification is created only when the status **changes** to one that needs attention, so the same alert is not repeated.
+Each status comes with a short first-person message in the plant's own voice, for example `NeedsWater` → *"I'm a little thirsty. Could I have some water?"* and `TooHot` → *"It's a bit too warm for me here."*
+
+A notification is created only when the status **changes** to one that needs attention, so the same alert is not repeated. When a plant goes from a problem back to `Healthy`, a "feeling better" notification (`type: "Info"`) is created: *"I'm feeling better now. Thank you for taking care of me!"*
 
 ### Error Responses
 
 Errors from the business rules return:
 
 ```json
-{ "title": "Bad Request", "status": 400, "detail": "Image URL must be a valid link that starts with http:// or https://." }
+{ "title": "Bad Request", "status": 400, "detail": "Moisture must be between 0 and 100." }
 ```
 
 Missing or invalid fields (model validation) return the standard ASP.NET shape with an `errors` object, for example `{ "status": 400, "errors": { "Humidity": ["Humidity is required."] } }`.
@@ -278,9 +288,10 @@ Missing or invalid fields (model validation) return the standard ASP.NET shape w
 | Status | When |
 |---|---|
 | 400 | Invalid input (validation rules, invalid JSON, unknown plant type, out-of-range values) |
-| 401 | Missing, invalid or expired token; wrong email or password |
+| 401 | Missing, invalid or expired token; wrong email or password; wrong device code |
 | 404 | The item does not exist or does not belong to the current user |
 | 409 | Conflict (e.g. email already registered) or the plant's sensor is offline |
+| 429 | Too many requests to `/api/auth/*` (more than 10 per minute from one IP) |
 | 500 | Unexpected server error |
 
 ---
@@ -301,14 +312,19 @@ Missing or invalid fields (model validation) return the standard ASP.NET shape w
 - [x] CORS policy for the frontend, UTC dates, enums as names
 - [x] Swagger UI with JWT support
 - [x] All endpoints tested manually in Swagger, including invalid inputs and unauthorized access
+- [x] Plant voice: first-person status messages and "feeling better" notifications
+- [x] Device code (`X-Device-Code`) on the device endpoints
+- [x] Rate limiting on `/api/auth/*` and a `/health` endpoint
+- [x] 12-type plant library
+- [x] 99 automated tests (xUnit) in `tests/Sprouty.Tests`: run with **Test → Run All Tests** or `dotnet test`
 
 ## 🗺️ Planned / Known Limitations
 
-- **Plant voice:** status messages are currently short English sentences; friendly first-person messages (e.g. *"I'm a little thirsty"*) are planned.
+- **Plant voice:** messages are in English; Egyptian-Arabic messages are planned.
 - **IoT integration:** the ESP32 firmware is under development; connecting it to the device API is the next step.
-- **Sensor offline detection:** sensors are not yet marked `Offline` automatically, and the device endpoints (`/api/sensors`) are not yet protected by a device key.
+- **Sensor offline detection:** `LastSeenAt` is updated with every reading, but sensors are not yet marked `Offline` automatically. The device code is stored as plain text and cannot be regenerated yet.
 - **Status history endpoint:** statuses are stored but not yet exposed through an endpoint.
-- **Plant images:** an image upload endpoint is planned; today `imageUrl` accepts links only.
+- **Plant images:** an image upload endpoint is planned; today `imageUrl` accepts an `http(s)` link or a built-in app photo path such as `/images/basil.jpg`.
 - **Plant type care details** (care notes, care steps, sun schedule) and **admin management** endpoints are planned.
 - **CORS:** allowed origins are set in `appsettings.json` → `Cors:AllowedOrigins` (default `http://localhost:4200`); add the deployed frontend address there. Locally the Angular dev server proxies `/api`, so CORS is not needed in development.
 
@@ -318,11 +334,10 @@ Missing or invalid fields (model validation) return the standard ASP.NET shape w
 
 Sprouty includes an **ESP32-based IoT device** with sensors placed next to the plant. The hardware components are ready and the firmware is being developed by the IoT team.
 
-- The device will send its readings to the backend automatically through the **device API** (`/api/sensors`).
-- Each plant gets its own sensor record when it is added, and the device identifies itself with that **sensor ID**.
+- Each plant gets its own sensor record when it is added, with a **sensor ID** and a **device code** (`SPR-...`).
+- Over Wi-Fi the device posts to `POST /api/sensors/{sensorId}/readings` with the header `X-Device-Code`. Over USB, `SerialSensorReaderService` and `SerialReadingPersistenceService` save the readings to a configured plant (see the root README).
 - The backend then evaluates the plant's health and creates notifications, exactly as it does for manual readings.
-
-A detailed device integration guide will be added once the firmware is connected.
+- Without hardware, `tools/device-simulator.ps1` (repository root) sends readings like the device.
 
 ---
 

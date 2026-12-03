@@ -15,5 +15,8 @@ namespace Sprouty.Application.DTOs.Plants
 
         // The sensor created with the plant; used to send readings for it.
         public Guid? SensorId { get; set; }
+
+        // The code the ESP32 sends in the X-Device-Code header (shown on the plant page).
+        public string? DeviceCode { get; set; }
     }
 }

@@ -1,0 +1,32 @@
+# Visual Studio (local IDE state; was committed by mistake once - never again)
+.vs/
+*.user
+*.suo
+*.rsuser
+
+# .NET build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+TestResults/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+
+# Secrets and local settings (secrets live in Visual Studio User Secrets)
+.env
+*.env.local
+secrets.json
+appsettings.*.local.json
+
+# Local databases
+*.mdf
+*.ldf
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

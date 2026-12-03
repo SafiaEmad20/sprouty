@@ -57,6 +57,14 @@ namespace Sprouty.Api.Middleware
             }
 
 
+            catch (DeviceUnauthorizedException ex)
+            {
+                await WriteResponse(
+                    context,
+                    StatusCodes.Status401Unauthorized,
+                    ex.Message);
+            }
+
             catch (UnauthorizedAccessException)
             {
                 await WriteResponse(

@@ -197,8 +197,11 @@ namespace Sprouty.Application.Services
             return trimmed;
         }
 
-        // الصورة اختيارية: لو فاضية بتتسجل null، ولو مبعوتة لازم تكون لينك http أو https صحيح.
-        private static string? NormalizeImageUrl(string? imageUrl)
+        // الصورة اختيارية: لو فاضية بتتسجل null.
+        // لو مبعوتة: يا إما لينك http/https كامل، يا إما صورة من صور التطبيق نفسه (/images/...).
+        private static readonly string[] AppImageExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".svg" };
+
+        public static string? NormalizeImageUrl(string? imageUrl)
         {
             if (string.IsNullOrWhiteSpace(imageUrl))
             {
@@ -212,19 +215,52 @@ namespace Sprouty.Application.Services
                 throw new ValidationException("Image URL must be 500 characters or fewer.");
             }
 
+            if (IsAppImagePath(trimmed))
+            {
+                return trimmed;
+            }
+
             var isValidUrl = Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
                              && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
             if (!isValidUrl)
             {
-                throw new ValidationException("Image URL must be a valid link that starts with http:// or https://.");
+                throw new ValidationException(
+                    "Image URL must be a link that starts with http:// or https://, or an app photo path such as /images/basil.jpg.");
             }
 
             return trimmed;
         }
 
+        // "/images/basil.jpg" مسموح؛ "/images/../secret" أو "data:image/..." أو "/images/x.exe" لأ.
+        private static bool IsAppImagePath(string value)
+        {
+            if (!value.StartsWith("/images/", StringComparison.Ordinal) ||
+                value.Contains("..", StringComparison.Ordinal) ||
+                value.Contains('\\') ||
+                value.Contains("//", StringComparison.Ordinal) ||
+                value.Length <= "/images/".Length)
+            {
+                return false;
+            }
+
+            foreach (var c in value)
+            {
+                var allowed = char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '_' or '.';
+                if (!allowed)
+                {
+                    return false;
+                }
+            }
+
+            return AppImageExtensions.Any(ext => value.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+        }
+
         private static PlantResponseDto MapToResponseDto(Plant plant)
         {
+            var sensor = plant.Sensors.FirstOrDefault(s => s.Status == SensorStatus.Active)
+                         ?? plant.Sensors.FirstOrDefault();
+
             return new PlantResponseDto
             {
                 Id = plant.Id,
@@ -235,8 +271,8 @@ namespace Sprouty.Application.Services
                 Nickname = plant.Nickname,
                 ImageUrl = plant.ImageUrl,
                 AddedAt = plant.AddedAt,
-                SensorId = (plant.Sensors.FirstOrDefault(s => s.Status == SensorStatus.Active)
-                            ?? plant.Sensors.FirstOrDefault())?.Id
+                SensorId = sensor?.Id,
+                DeviceCode = sensor?.DeviceCode
             };
         }
     }
