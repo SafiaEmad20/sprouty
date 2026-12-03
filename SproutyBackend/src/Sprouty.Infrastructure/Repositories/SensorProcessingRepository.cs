@@ -38,6 +38,15 @@ namespace Sprouty.Infrastructure.Repositories
             return sensor;
         }
 
+        public async Task<Sensor?> GetSensorByDeviceCodeAsync(string deviceCode)
+        {
+            return await _context.Sensors
+                .Include(s => s.Plant)
+                    .ThenInclude(p => p.PlantType)
+                        .ThenInclude(pt => pt.Requirement)
+                .FirstOrDefaultAsync(s => s.DeviceCode == deviceCode);
+        }
+
         public async Task SavePlantStatusAsync(
             PlantStatusRecord statusRecord)
         {

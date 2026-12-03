@@ -14,5 +14,6 @@ namespace Sprouty.Application.Interfaces
         Task AddSensorReadingAsync(SensorReading reading);
 
         Task<PlantStatusRecord?> GetLatestPlantStatusAsync(Guid plantId);
+        Task<Sensor?> GetSensorByDeviceCodeAsync(string deviceCode);
     }
 }

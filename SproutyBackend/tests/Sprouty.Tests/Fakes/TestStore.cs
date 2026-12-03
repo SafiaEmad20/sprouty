@@ -205,6 +205,14 @@ namespace Sprouty.Tests.Fakes
             return Task.FromResult<Sensor?>(sensor);
         }
 
+        public Task<Sensor?> GetSensorByDeviceCodeAsync(string deviceCode)
+        {
+            var sensor = store.Sensors.FirstOrDefault(
+                s => s.DeviceCode == deviceCode);
+
+            return Task.FromResult(sensor);
+        }
+
         public Task SavePlantStatusAsync(PlantStatusRecord statusRecord)
         {
             store.Statuses.Add(statusRecord);

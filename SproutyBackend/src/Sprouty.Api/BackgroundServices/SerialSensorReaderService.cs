@@ -78,10 +78,14 @@ public sealed class SerialSensorReaderService : BackgroundService
                     try
                     {
                         var dto = JsonSerializer.Deserialize<SensorReadingDto>(trimmed, JsonOptions);
+
                         if (dto is not null &&
+                            !string.IsNullOrWhiteSpace(dto.DeviceCode) &&
                             !double.IsNaN(dto.Temperature) && !double.IsInfinity(dto.Temperature) &&
                             !double.IsNaN(dto.Humidity) && !double.IsInfinity(dto.Humidity))
                         {
+                            dto.DeviceCode = dto.DeviceCode.Trim();
+
                             dto.LightLevel = Math.Clamp(dto.LightLevel, 0, 100);
                             dto.SoilPercent = Math.Clamp(dto.SoilPercent, 0, 100);
 
