@@ -93,9 +93,9 @@ namespace Sprouty.Api
             // Configure JWT authentication and token validation.
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer(options =>
-    {
+          {
         options.TokenValidationParameters = new TokenValidationParameters
-        {
+           {
             ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
 
@@ -108,9 +108,12 @@ namespace Sprouty.Api
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(
                     builder.Configuration["Jwt:Key"]!))
-        };
+           };
+
         
-    });
+          });
+
+            builder.Services.AddAuthorization();
 
             var app = builder.Build();
 
