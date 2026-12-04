@@ -48,12 +48,14 @@ The project follows **Clean Architecture** and is built with **ASP.NET Core Web 
 | Plant Management (CRUD) | ✅ Completed |
 | Sensor Readings & Plant Health Evaluation | ✅ Completed |
 | Notifications | ✅ Completed |
+| Automated Backend Tests (xUnit) | ✅ Completed (99 tests) |
+| Device Security, Rate Limiting & Health Check | ✅ Completed |
 | Typo-Tolerant Plant Search (API) | ✅ Completed |
 | Angular Frontend | ✅ Completed (refreshed UI with light / dark mode) |
 | Frontend–Backend Integration | ✅ Completed (all screens use the live API, mock data turned off) |
 | ESP32 IoT Device | 🚧 In Progress (device sends readings over USB; firmware not yet in this repository) |
 | IoT–Backend Integration | 🚧 In Progress (USB readings are saved to a configured plant every 30 seconds) |
-| Friendly Plant Voice Messages | 🚧 In Progress |
+| Friendly Plant Voice Messages | ✅ Completed (backend: first-person messages and "feeling better" updates) |
 | End-to-End Testing (device → API → app) | 🔜 Next step |
 
 ---
@@ -67,18 +69,24 @@ The project follows **Clean Architecture** and is built with **ASP.NET Core Web 
 - 🌿 Plant Types & Care Requirements (ideal moisture, temperature, humidity and light ranges)
 - 📊 Sensor Readings with history and latest reading
 - 💬 Automatic Plant Health Evaluation (e.g. *Needs Water*, *Too Hot*, *Needs Light*)
+- 🗣️ The plant speaks in the first person: *"I'm a little thirsty. Could I have some water?"*
+- 🌼 "Feeling better" notification when a plant recovers
+- 📚 Plant library of 12 types (herbs, flowers, succulents, indoor plants)
 - 🔔 Notifications with unread count, mark as read and mark all as read
 - 🛡️ Consistent error handling (400 / 401 / 404 / 409) and per-user data protection
 - 🔍 Typo-tolerant plant search in English and Arabic (e.g. *mnit* finds *Mint*)
 - 💡 Light shown as a percentage (`lightLevel`) next to the raw sensor value
 - 🌗 Light and dark mode, profile and settings pages
 - 📖 OpenAPI / Swagger Documentation with JWT support
-- 🔌 Device input: HTTP device API, plus a USB serial reader that saves ESP32 readings automatically
+- 🔌 Device input: HTTP device API protected by a per-sensor device code (`X-Device-Code`), plus a USB serial reader that saves ESP32 readings automatically
+- 🚦 Rate limiting on login / register / password reset (10 requests per minute per IP)
+- ❤️ `GET /health` shows whether the API and the database are up
+- ✅ 99 automated backend tests (xUnit), plus a device simulator for demos
 
 **In progress / Planned**
 
 - 📡 ESP32 IoT device sending live plant readings end to end
-- 🗣️ Friendly first-person plant voice messages
+- 🗣️ Plant voice in Egyptian Arabic
 - 📈 Plant Status History view
 - 👤 Admin Management
 
@@ -110,11 +118,13 @@ sprouty/
 │
 ├── SproutyBackend/
 │   ├── SproutyBackend.slnx
-│   └── src/
-│       ├── Sprouty.Api/
-│       ├── Sprouty.Application/
-│       ├── Sprouty.Domain/
-│       └── Sprouty.Infrastructure/
+│   ├── src/
+│   │   ├── Sprouty.Api/
+│   │   ├── Sprouty.Application/
+│   │   ├── Sprouty.Domain/
+│   │   └── Sprouty.Infrastructure/
+│   └── tests/
+│       └── Sprouty.Tests/
 │
 ├── SproutyFrontend/
 │   ├── src/
@@ -122,12 +132,16 @@ sprouty/
 │   ├── package.json
 │   └── README.md
 │
+├── tools/
+│   └── device-simulator.ps1
+│
 └── README.md
 ```
 
 - **Docs** – Project documentation, including the Product Definition.
 - **SproutyBackend** – ASP.NET Core Web API solution following Clean Architecture.
 - **SproutyFrontend** – Angular 20 client application.
+- **tools** – Helper scripts (the ESP32 device simulator).
 - **README.md** – Main project overview and setup guide.
 
 Each project contains its own dedicated README with setup instructions.
@@ -207,6 +221,7 @@ dotnet run --project src/Sprouty.Api --launch-profile https
 
 - API: `https://localhost:7092`
 - Swagger UI: `https://localhost:7092/swagger`
+- Health check: `https://localhost:7092/health`
 
 Email settings for password reset, the full API reference and a step-by-step Swagger guide are in [`SproutyBackend/README.md`](SproutyBackend/README.md).
 
@@ -236,7 +251,21 @@ All feature flags in `SproutyFrontend/src/app/core/config.ts` are off, so every 
 
 ## IoT Device
 
-SPROUTY includes an **ESP32-based IoT device** with sensors placed next to the plant. The device sends its readings as JSON lines over USB. Inside the API, two background services handle them:
+SPROUTY includes an **ESP32-based IoT device** with sensors placed next to the plant (soil moisture, temperature, air humidity and light). Readings reach the backend in one of two ways.
+
+**1. Wi-Fi / HTTP**: the device posts each reading to its sensor:
+
+```http
+POST /api/sensors/{sensorId}/readings
+X-Device-Code: SPR-xxxxxxxx
+Content-Type: application/json
+
+{ "moisture": 20, "temperature": 22, "humidity": 55, "light": 1638 }
+```
+
+`sensorId` and the device code are shown on the plant page. A missing or wrong code is rejected with `401`. `light` is the raw LDR value (0–4095, higher = darker). The response contains the saved reading and the computed plant status.
+
+**2. USB serial**: the device sends JSON lines over USB, and two background services in the API handle them:
 
 1. `SerialSensorReaderService` reads the USB port and keeps the latest reading.
 2. `SerialReadingPersistenceService` saves that reading to one plant every 30 seconds, so the plant status and notifications update automatically.
@@ -244,11 +273,32 @@ SPROUTY includes an **ESP32-based IoT device** with sensors placed next to the p
 To use it, set these values in `SproutyBackend/src/Sprouty.Api/appsettings.json` (or in User Secrets):
 
 ```json
-"SerialPort":      { "PortName": "COM3", "BaudRate": 115200 },
+"SerialPort":      { "Enabled": true, "PortName": "COM3", "BaudRate": 115200 },
 "SerialIngestion": { "Enabled": true, "PlantId": "<plant id>", "UserId": "<owner user id>", "IntervalSeconds": 30 }
 ```
 
-While `PlantId` and `UserId` are empty, the readings are not saved.
+While `PlantId` and `UserId` are empty, the readings are not saved. With no device plugged in, the API logs one warning and keeps retrying quietly; set `"SerialPort": { "Enabled": false }` to turn the USB reader off.
+
+**Device simulator (no hardware needed)**: `tools/device-simulator.ps1` behaves like the ESP32 over HTTP:
+
+```powershell
+.\tools\device-simulator.ps1 -SensorId <sensorId> -DeviceCode <SPR-...> -Scenario dry-then-water
+```
+
+Scenarios: `healthy`, `dry-then-water` (the plant gets thirsty, then is watered and says thank you), `hot`.
+
+---
+
+## Tests
+
+The backend has **99 automated tests** (xUnit) in `SproutyBackend/tests/Sprouty.Tests`. They run the real application services with in-memory fakes, so no database is needed: plant health rules, plant voice, light conversion, notifications (no duplicates, "feeling better" updates), reading validation, device code, sign-up / login / password reset, plant ownership, image rules and plant search.
+
+Visual Studio: **Test → Run All Tests**. Command line:
+
+```bash
+cd SproutyBackend
+dotnet test
+```
 
 ---
 # 📁 Project Files
@@ -311,7 +361,7 @@ Developed as a **DEPI Full Stack .NET Web Developer Capstone Project** at **YAT 
 | 9 | Integration Fixes & Search | Enum names, UTC dates, CORS, required readings, light percentage, typo-tolerant search, safer password reset | 24 Nov 2026 | ✅ Done |
 | 10 | IoT Device | ESP32 hardware and firmware; USB serial reader and automatic saving of readings | Nov 2026 | 🚧 In Progress |
 | 11 | End-to-End Integration | Device → API → app working together on one machine | Upcoming | 🔜 Next |
-| 12 | Testing & Improvement | Unit tests, internal testing and bug fixing | Upcoming | 🔜 Planned |
+| 12 | Testing & Quality Release | 99 automated backend tests, plant voice, device code, rate limiting, health check, 12-type plant library | Dec 2026 | ✅ Done |
 | 13 | User Testing | Trial with 5–10 real users from the target group (ages 18–25) | Upcoming | 🔜 Planned |
 | 14 | Final Delivery | Documentation, presentation and demo | Dec 2026 | 🔜 Planned |
 

@@ -1,4 +1,4 @@
-﻿
+
 using Sprouty.Application.Common;
 using Sprouty.Application.DTOs.Readings;
 using Sprouty.Application.DTOs.Sensors;
@@ -8,6 +8,8 @@ using Sprouty.Domain.Enums;
 using Sprouty.Application.Exceptions;
 using System;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Sprouty.Application.Services
@@ -77,6 +79,9 @@ namespace Sprouty.Application.Services
                 RecordedAt = DateTime.UtcNow
             };
 
+            // آخر مرة الـSensor بعت فيها قراءة (بيتحفظ مع القراءة في نفس الـSaveChanges)
+            sensor.LastSeenAt = reading.RecordedAt;
+
             await _repository.AddSensorReadingAsync(reading);
 
             return new SensorReadingResponseDto
@@ -90,6 +95,22 @@ namespace Sprouty.Application.Services
                 LightLevel = LightLevel.ForDisplay(reading.Light),
                 RecordedAt = reading.RecordedAt
             };
+        }
+
+        public async Task<PlantStatusResponseDto> AddDeviceReadingAsync( string deviceCode, AddSensorReadingRequestDto request)
+        {
+            if (string.IsNullOrWhiteSpace(deviceCode))
+                throw new DeviceUnauthorizedException();
+
+            var sensor = await _repository.GetSensorByDeviceCodeAsync(
+                deviceCode.Trim());
+
+            if (sensor == null)
+                throw new DeviceUnauthorizedException();
+
+            await AddReadingAsync(sensor.Id, request);
+
+            return await ProcessReadingAsync(sensor.Id);
         }
 
 
@@ -108,12 +129,10 @@ namespace Sprouty.Application.Services
             var reading = sensor.Readings.OrderByDescending(r => r.RecordedAt).FirstOrDefault();
 
             PlantStatus status;
-            string message;
 
             if (reading == null)
             {
                 status = PlantStatus.NoData;
-                message = "No sensor readings are available.";
             }
             else
             {
@@ -124,52 +143,12 @@ namespace Sprouty.Application.Services
                     throw new NotFoundException("Plant type requirements were not found.");
                 }
 
-                // Convert the raw LDR reading to relative light percentage.
-                var lightLevel = LightLevel.FromRaw(reading.Light);
-
-                if (reading.Moisture < requirement.MinMoisture)
-                {
-                    status = PlantStatus.NeedsWater;
-                    message = "Your plant needs water.";
-                }
-                else if (reading.Moisture > requirement.MaxMoisture)
-                {
-                    status = PlantStatus.OverWatered;
-                    message = "Your plant has too much moisture.";
-                }
-                else if (reading.Temperature < requirement.MinTemperature)
-                {
-                    status = PlantStatus.TooCold;
-                    message = "The temperature is too low.";
-                }
-                else if (reading.Temperature > requirement.MaxTemperature)
-                {
-                    status = PlantStatus.TooHot;
-                    message = "The temperature is too high.";
-                }
-                else if (reading.Humidity < requirement.MinHumidity)
-                {
-                    status = PlantStatus.AirTooDry;
-                    message = "The air humidity is too low.";
-                }
-                else if (reading.Humidity > requirement.MaxHumidity)
-                {
-                    status = PlantStatus.AirTooHumid;
-                    message = "The air humidity is too high.";
-                }
-                else if (lightLevel < requirement.MinLight)
-                {
-                    status = PlantStatus.NeedsLight;
-                    message = "Your plant needs more light.";
-                }
-                else
-                {
-                    status = PlantStatus.Healthy;
-                    message = "All checked sensor values are within the required ranges.";
-                }
+                status = Evaluate(reading, requirement);
             }
 
-            
+            // الرسالة بصوت النبتة نفسها (first person)
+            var message = PlantVoice.Message(status);
+
             var previousStatus = await _repository.GetLatestPlantStatusAsync(sensor.PlantId);
 
             var statusRecord = new PlantStatusRecord
@@ -183,15 +162,26 @@ namespace Sprouty.Application.Services
 
             await _repository.SavePlantStatusAsync(statusRecord);
 
-            //  التحقق من قاعدة منع تكرار الإشعارات
-            if (IsProblemStatus(status) && (previousStatus == null || previousStatus.StatusType != status))
+            // منع تكرار الإشعارات: إشعار مشكلة بيتعمل بس لما الحالة تتغير لمشكلة جديدة.
+            if (PlantVoice.IsProblem(status) &&
+                (previousStatus == null || previousStatus.StatusType != status))
             {
-                var title = GetNotificationTitle(status);
                 await _notificationService.CreateNotificationAsync(
                     sensor.PlantId,
-                    title,
+                    PlantVoice.NotificationTitle(status),
                     message,
                     NotificationType.NeedsAttention);
+            }
+            // "Happy update": النبتة كانت عندها مشكلة ورجعت Healthy.
+            else if (status == PlantStatus.Healthy &&
+                     previousStatus != null &&
+                     PlantVoice.IsProblem(previousStatus.StatusType))
+            {
+                await _notificationService.CreateNotificationAsync(
+                    sensor.PlantId,
+                    PlantVoice.RecoveryTitle,
+                    PlantVoice.RecoveryMessage,
+                    NotificationType.Info);
             }
 
             return new PlantStatusResponseDto
@@ -201,26 +191,48 @@ namespace Sprouty.Application.Services
                 Message = statusRecord.Message,
                 ComputedAt = statusRecord.ComputedAt
             };
-
-
         }
 
-        private static bool IsProblemStatus(PlantStatus status)
+        // التأكد إن الجهاز اللي باعت القراءة هو الجهاز بتاع الـSensor ده (header X-Device-Code).
+        public async Task VerifyDeviceCodeAsync(Guid sensorId, string? deviceCode)
         {
-            return status != PlantStatus.Healthy && status != PlantStatus.NoData;
+            var sensor = await _repository.GetSensorWithLatestReadingAsync(sensorId);
+
+            if (sensor == null)
+                throw new NotFoundException("Sensor not found.");
+
+            if (string.IsNullOrWhiteSpace(deviceCode) ||
+                !FixedTimeEquals(deviceCode.Trim(), sensor.DeviceCode))
+            {
+                throw new DeviceUnauthorizedException();
+            }
         }
 
-        private static string GetNotificationTitle(PlantStatus status) => status switch
+        // قواعد الحالة بالترتيب، وأول قاعدة تنطبق هي اللي بتكسب.
+        // المقارنات strict: القيمة اللي على الحد بالظبط تعتبر Healthy.
+        public static PlantStatus Evaluate(SensorReading reading, PlantRequirement requirement)
         {
-            PlantStatus.NeedsWater => "Water Needed",
-            PlantStatus.OverWatered => "Overwatered",
-            PlantStatus.TooHot => "High Temperature",
-            PlantStatus.TooCold => "Low Temperature",
-            PlantStatus.AirTooDry => "Dry Air",
-            PlantStatus.AirTooHumid => "Humid Air",
-            PlantStatus.NeedsLight => "Light Needed",
-            _ => "Plant Alert"
-        };
+            // LDR raw (0-4095, higher = darker) -> light percentage (0 = dark, 100 = bright)
+            var lightLevel = LightLevel.FromRaw(reading.Light);
+
+            if (reading.Moisture < requirement.MinMoisture) return PlantStatus.NeedsWater;
+            if (reading.Moisture > requirement.MaxMoisture) return PlantStatus.OverWatered;
+            if (reading.Temperature < requirement.MinTemperature) return PlantStatus.TooCold;
+            if (reading.Temperature > requirement.MaxTemperature) return PlantStatus.TooHot;
+            if (reading.Humidity < requirement.MinHumidity) return PlantStatus.AirTooDry;
+            if (reading.Humidity > requirement.MaxHumidity) return PlantStatus.AirTooHumid;
+            if (lightLevel < requirement.MinLight) return PlantStatus.NeedsLight;
+
+            return PlantStatus.Healthy;
+        }
+
+        private static bool FixedTimeEquals(string a, string b)
+        {
+            var left = Encoding.UTF8.GetBytes(a);
+            var right = Encoding.UTF8.GetBytes(b);
+
+            return CryptographicOperations.FixedTimeEquals(left, right);
+        }
 
 
     }

@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.Win32;
+using Sprouty.Api.Health;
 using Sprouty.Api.Middleware;
 using Sprouty.Api.OpenApi;
 using Sprouty.Application.Interfaces;
@@ -11,6 +15,7 @@ using Sprouty.Infrastructure;
 using Sprouty.Infrastructure.Persistence;
 using Sprouty.Infrastructure.Settings;
 using System.Text;
+using System.Threading.RateLimiting;
 using Sprouty.Api.BackgroundServices;
 using Sprouty.Infrastructure.Services;
 
@@ -20,6 +25,9 @@ namespace Sprouty.Api
     public class Program
     {
         private const string FrontendCorsPolicy = "Frontend";
+
+        // Used by AuthController: [EnableRateLimiting(Program.AuthRateLimitPolicy)]
+        public const string AuthRateLimitPolicy = "auth";
 
         public static void Main(string[] args)
         {
@@ -91,29 +99,74 @@ namespace Sprouty.Api
                 builder.Configuration.GetSection("EmailSettings"));
 
             // Configure JWT authentication and token validation.
+            // Jwt:Key lives in User Secrets (never in appsettings.json or GitHub).
+            var jwtKey = builder.Configuration["Jwt:Key"];
+            if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+            {
+                throw new InvalidOperationException(
+                    "Jwt:Key is missing or shorter than 32 characters. " +
+                    "Right-click Sprouty.Api > Manage User Secrets and add { \"Jwt\": { \"Key\": \"<at least 32 characters>\" } }.");
+            }
+
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-        .AddJwtBearer(options =>
-          {
-        options.TokenValidationParameters = new TokenValidationParameters
-           {
-            ValidateIssuer = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = builder.Configuration["Jwt:Issuer"],
 
-            ValidateAudience = true,
-            ValidAudience = builder.Configuration["Jwt:Audience"],
+                        ValidateAudience = true,
+                        ValidAudience = builder.Configuration["Jwt:Audience"],
 
-            ValidateLifetime = true,
+                        ValidateLifetime = true,
 
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(
-                    builder.Configuration["Jwt:Key"]!))
-           };
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+                    };
+                });
 
-        
-          });
+            // Rate limiting: /api/auth/* allows N requests per minute per IP address
+            // (protects login and forgot-password from password guessing and email spam).
+            var authPerMinute = builder.Configuration.GetValue("RateLimiting:AuthPerMinute", 10);
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            builder.Services.AddAuthorization();
+                options.AddPolicy(AuthRateLimitPolicy, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = authPerMinute,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0
+                        }));
+
+                options.OnRejected = async (context, cancellationToken) =>
+                {
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    {
+                        context.HttpContext.Response.Headers.RetryAfter =
+                            ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+                    }
+
+                    await context.HttpContext.Response.WriteAsJsonAsync(
+                        new ProblemDetails
+                        {
+                            Status = StatusCodes.Status429TooManyRequests,
+                            Title = "Too Many Requests",
+                            Detail = "Too many attempts. Please wait a minute and try again."
+                        },
+                        options: null,
+                        contentType: "application/problem+json",
+                        cancellationToken: cancellationToken);
+                };
+            });
+
+            // GET /health: API is running and the database is reachable.
+            builder.Services.AddHealthChecks()
+                .AddCheck<DatabaseHealthCheck>("database");
 
             var app = builder.Build();
 
@@ -143,10 +196,32 @@ namespace Sprouty.Api
 
             app.UseAuthorization();
 
+            app.UseRateLimiter();
+
+            app.MapHealthChecks("/health", new HealthCheckOptions
+            {
+                ResponseWriter = WriteHealthResponse
+            });
 
             app.MapControllers();
 
             app.Run();
+        }
+
+        // {"status":"Healthy","checks":[{"name":"database","status":"Healthy","description":"..."}]}
+        private static Task WriteHealthResponse(HttpContext context, HealthReport report)
+        {
+            return context.Response.WriteAsJsonAsync(new
+            {
+                status = report.Status.ToString(),
+                checkedAt = DateTime.UtcNow,
+                checks = report.Entries.Select(entry => new
+                {
+                    name = entry.Key,
+                    status = entry.Value.Status.ToString(),
+                    description = entry.Value.Description
+                })
+            });
         }
     }
 }

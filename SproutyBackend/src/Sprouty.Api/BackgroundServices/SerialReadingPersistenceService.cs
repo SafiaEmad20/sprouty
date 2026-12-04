@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -29,56 +28,53 @@ public sealed class SerialReadingPersistenceService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        bool enabled = bool.TryParse(_configuration["SerialIngestion:Enabled"], out bool isEnabled) && isEnabled;
+        bool enabled = bool.TryParse(
+            _configuration["SerialIngestion:Enabled"],
+            out bool isEnabled) && isEnabled;
+
         if (!enabled)
         {
             _logger.LogInformation("SerialReadingPersistenceService is disabled in configuration.");
             return;
         }
 
-        if (!Guid.TryParse(_configuration["SerialIngestion:PlantId"], out Guid plantId) || plantId == Guid.Empty ||
-            !Guid.TryParse(_configuration["SerialIngestion:UserId"], out Guid userId) || userId == Guid.Empty)
-        {
-            _logger.LogWarning("SerialIngestion requires valid non-empty PlantId and UserId GUIDs in configuration.");
-            return;
-        }
-
-        int intervalSeconds = int.TryParse(_configuration["SerialIngestion:IntervalSeconds"], out int sec) && sec > 0
-            ? sec
-            : 30;
-
-        DateTime? lastSavedTimestamp = null;
+        _logger.LogInformation("Serial reading persistence service started.");
 
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(intervalSeconds), stoppingToken);
-
-                var latest = _readingStore.LatestReading;
-                if (latest is null)
+                // Get the next reading from the queue.
+                if (!_readingStore.TryDequeue(out var reading) || reading is null)
+                {
+                    await Task.Delay(250, stoppingToken);
                     continue;
-
-                if (lastSavedTimestamp.HasValue && latest.ReceivedAtUtc <= lastSavedTimestamp.Value)
-                    continue;
+                }
 
                 var request = new AddSensorReadingRequestDto
                 {
-                    Moisture = latest.SoilPercent,
-                    Temperature = latest.Temperature,
-                    Humidity = latest.Humidity,
-                    Light = latest.LdrRaw
+                    Moisture = reading.SoilPercent,
+                    Temperature = reading.Temperature,
+                    Humidity = reading.Humidity,
+                    Light = reading.LdrRaw
                 };
 
                 using var scope = _scopeFactory.CreateScope();
-                var plantReadingService = scope.ServiceProvider.GetRequiredService<IPlantReadingService>();
 
-                await plantReadingService.AddReadingAsync(plantId, userId, request, stoppingToken);
-                lastSavedTimestamp = latest.ReceivedAtUtc;
+                var sensorProcessingService =
+                    scope.ServiceProvider.GetRequiredService<ISensorProcessingService>();
+
+                await sensorProcessingService.AddDeviceReadingAsync(
+                    reading.DeviceCode,
+                    request);
 
                 _logger.LogInformation(
-                    "Persisted reading for Plant {PlantId} -> Moisture: {Moisture}%, Temp: {Temp}, Hum: {Hum}, Light(Raw): {Light}",
-                    plantId, request.Moisture, request.Temperature, request.Humidity, request.Light);
+                    "Persisted reading for Device {DeviceCode} -> Moisture: {Moisture}%, Temp: {Temp}, Hum: {Hum}, Light(Raw): {Light}",
+                    reading.DeviceCode,
+                    request.Moisture,
+                    request.Temperature,
+                    request.Humidity,
+                    request.Light);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -86,7 +82,7 @@ public sealed class SerialReadingPersistenceService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error persisting sensor reading from serial store.");
+                _logger.LogError(ex, "Error persisting sensor reading from serial queue.");
             }
         }
     }

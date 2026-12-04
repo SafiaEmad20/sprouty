@@ -225,6 +225,110 @@ namespace Sprouty.Infrastructure.Migrations
                             MinMoisture = 30f,
                             MinTemperature = 15f,
                             PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000004")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000005"),
+                            MaxHumidity = 60f,
+                            MaxLight = 100f,
+                            MaxMoisture = 55f,
+                            MaxTemperature = 30f,
+                            MinHumidity = 30f,
+                            MinLight = 50f,
+                            MinMoisture = 25f,
+                            MinTemperature = 15f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000005")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000006"),
+                            MaxHumidity = 70f,
+                            MaxLight = 90f,
+                            MaxMoisture = 75f,
+                            MaxTemperature = 26f,
+                            MinHumidity = 40f,
+                            MinLight = 40f,
+                            MinMoisture = 45f,
+                            MinTemperature = 12f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000006")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000007"),
+                            MaxHumidity = 50f,
+                            MaxLight = 100f,
+                            MaxMoisture = 35f,
+                            MaxTemperature = 32f,
+                            MinHumidity = 20f,
+                            MinLight = 50f,
+                            MinMoisture = 10f,
+                            MinTemperature = 15f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000007")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000008"),
+                            MaxHumidity = 45f,
+                            MaxLight = 100f,
+                            MaxMoisture = 30f,
+                            MaxTemperature = 35f,
+                            MinHumidity = 10f,
+                            MinLight = 60f,
+                            MinMoisture = 5f,
+                            MinTemperature = 15f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000008")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000009"),
+                            MaxHumidity = 60f,
+                            MaxLight = 80f,
+                            MaxMoisture = 45f,
+                            MaxTemperature = 30f,
+                            MinHumidity = 30f,
+                            MinLight = 15f,
+                            MinMoisture = 15f,
+                            MinTemperature = 15f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000009")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000010"),
+                            MaxHumidity = 70f,
+                            MaxLight = 70f,
+                            MaxMoisture = 65f,
+                            MaxTemperature = 30f,
+                            MinHumidity = 40f,
+                            MinLight = 20f,
+                            MinMoisture = 35f,
+                            MinTemperature = 17f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000010")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000011"),
+                            MaxHumidity = 80f,
+                            MaxLight = 60f,
+                            MaxMoisture = 75f,
+                            MaxTemperature = 28f,
+                            MinHumidity = 50f,
+                            MinLight = 20f,
+                            MinMoisture = 45f,
+                            MinTemperature = 17f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000011")
+                        },
+                        new
+                        {
+                            Id = new Guid("b1000000-0000-0000-0000-000000000012"),
+                            MaxHumidity = 70f,
+                            MaxLight = 100f,
+                            MaxMoisture = 70f,
+                            MaxTemperature = 28f,
+                            MinHumidity = 40f,
+                            MinLight = 60f,
+                            MinMoisture = 40f,
+                            MinTemperature = 15f,
+                            PlantTypeId = new Guid("a1000000-0000-0000-0000-000000000012")
                         });
                 });
 
@@ -316,6 +420,62 @@ namespace Sprouty.Infrastructure.Migrations
                             Category = "عام",
                             NameAr = "نوع عام",
                             NameEn = "Generic"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000005"),
+                            Category = "أعشاب",
+                            NameAr = "إكليل الجبل",
+                            NameEn = "Rosemary"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000006"),
+                            Category = "أعشاب",
+                            NameAr = "بقدونس",
+                            NameEn = "Parsley"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000007"),
+                            Category = "نباتات عصارية",
+                            NameAr = "صبار الألوفيرا",
+                            NameEn = "Aloe vera"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000008"),
+                            Category = "نباتات عصارية",
+                            NameAr = "صبار",
+                            NameEn = "Cactus"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000009"),
+                            Category = "نباتات داخلية",
+                            NameAr = "نبات الثعبان",
+                            NameEn = "Snake plant"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000010"),
+                            Category = "نباتات داخلية",
+                            NameAr = "البوتس",
+                            NameEn = "Pothos"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000011"),
+                            Category = "زهور",
+                            NameAr = "زنبق السلام",
+                            NameEn = "Peace lily"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000012"),
+                            Category = "زهور",
+                            NameAr = "ورد جوري",
+                            NameEn = "Rose"
                         });
                 });
 

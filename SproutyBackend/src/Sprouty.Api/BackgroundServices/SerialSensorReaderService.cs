@@ -1,4 +1,4 @@
-﻿using System.IO.Ports;
+using System.IO.Ports;
 using System.Text.Json;
 using Sprouty.Infrastructure.Services;
 
@@ -27,9 +27,20 @@ public sealed class SerialSensorReaderService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // "SerialPort:Enabled": false turns the USB reader off (no ESP32 plugged in, or using Wi-Fi/HTTP).
+        if (!_configuration.GetValue("SerialPort:Enabled", true))
+        {
+            _logger.LogInformation("Serial reader is disabled (SerialPort:Enabled = false).");
+            return;
+        }
+
         string portName = _configuration["SerialPort:PortName"] ?? "COM3";
         int baudRate = int.TryParse(_configuration["SerialPort:BaudRate"], out int b) ? b : 115200;
         int readTimeout = int.TryParse(_configuration["SerialPort:ReadTimeoutMs"], out int t) ? t : 5000;
+
+        // Log the "port not available" problem once, not every few seconds.
+        bool portErrorLogged = false;
+        var retryDelay = TimeSpan.FromSeconds(10);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -42,6 +53,7 @@ public sealed class SerialSensorReaderService : BackgroundService
             try
             {
                 serialPort.Open();
+                portErrorLogged = false;
                 _logger.LogInformation("Opened serial port {PortName} at {BaudRate} baud.", portName, baudRate);
 
                 while (!stoppingToken.IsCancellationRequested && serialPort.IsOpen)
@@ -66,10 +78,14 @@ public sealed class SerialSensorReaderService : BackgroundService
                     try
                     {
                         var dto = JsonSerializer.Deserialize<SensorReadingDto>(trimmed, JsonOptions);
+
                         if (dto is not null &&
+                            !string.IsNullOrWhiteSpace(dto.DeviceCode) &&
                             !double.IsNaN(dto.Temperature) && !double.IsInfinity(dto.Temperature) &&
                             !double.IsNaN(dto.Humidity) && !double.IsInfinity(dto.Humidity))
                         {
+                            dto.DeviceCode = dto.DeviceCode.Trim();
+
                             dto.LightLevel = Math.Clamp(dto.LightLevel, 0, 100);
                             dto.SoilPercent = Math.Clamp(dto.SoilPercent, 0, 100);
 
@@ -91,8 +107,23 @@ public sealed class SerialSensorReaderService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Serial port error on {PortName}. Retrying in 3 seconds...", portName);
-                await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
+                if (!portErrorLogged)
+                {
+                    _logger.LogWarning(
+                        "Serial port {PortName} is not available ({Reason}). Retrying every {Seconds} s. " +
+                        "Set \"SerialPort:Enabled\": false if no ESP32 is connected by USB.",
+                        portName, ex.Message, retryDelay.TotalSeconds);
+                    portErrorLogged = true;
+                }
+
+                try
+                {
+                    await Task.Delay(retryDelay, stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
     }
