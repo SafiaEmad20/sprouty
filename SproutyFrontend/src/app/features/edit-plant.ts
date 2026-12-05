@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PlantsService } from '../services/plants.service';
+import { isValidImageUrl } from '../core/plant-images';
 import { apiErrorMessage } from '../core/api-error';
 import { PlantType } from '../models';
 
@@ -16,5 +17,5 @@ export class EditPlant {
   id = this.route.snapshot.params['id']; types = signal<PlantType[]>([]); loading = signal(true); saving = signal(false); error = signal('');
   form = this.fb.nonNullable.group({ nickname: ['', [Validators.required, Validators.minLength(2)]], plantTypeId: ['', Validators.required], imageUrl: [''] });
   constructor() { this.svc.getPlantTypes().subscribe({ next: t => this.types.set(t), error: e => this.error.set(apiErrorMessage(e)) }); this.svc.getPlant(this.id).subscribe({ next: p => { this.form.patchValue({ nickname: p.nickname, plantTypeId: p.plantTypeId, imageUrl: p.imageUrl ?? '' }); this.loading.set(false); }, error: e => { this.error.set(apiErrorMessage(e, 'Could not load this plant.')); this.loading.set(false); } }); }
-  save() { this.form.markAllAsTouched(); if (this.form.invalid) return; this.saving.set(true); this.error.set(''); const v = this.form.getRawValue(); const image=v.imageUrl.trim(); if(image && (!/^https?:\/\//i.test(image) || image.length>500)){this.error.set('Please enter a valid public image URL (up to 500 characters).');this.saving.set(false);return;} this.svc.updatePlant(this.id, v.plantTypeId, v.nickname.trim(), image).subscribe({ next: () => this.router.navigate(['/dashboard', this.id]), error: e => { this.error.set(apiErrorMessage(e, 'Could not update this plant.')); this.saving.set(false); } }); }
+  save() { this.form.markAllAsTouched(); if (this.form.invalid) return; this.saving.set(true); this.error.set(''); const v = this.form.getRawValue(); const image=v.imageUrl.trim(); if(!isValidImageUrl(image)){this.error.set('Please enter an image link that starts with https:// (up to 500 characters).');this.saving.set(false);return;} this.svc.updatePlant(this.id, v.plantTypeId, v.nickname.trim(), image).subscribe({ next: () => this.router.navigate(['/dashboard', this.id]), error: e => { this.error.set(apiErrorMessage(e, 'Could not update this plant.')); this.saving.set(false); } }); }
 }

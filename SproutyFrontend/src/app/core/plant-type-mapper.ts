@@ -1,7 +1,7 @@
 import { ApiPlantType, PlantRequirement, PlantType } from '../models';
 import { mapRequirement } from './status';
 
-const CATEGORY: Record<string, string> = { 'أعشاب': 'Herbs', 'زهور': 'Flowers', 'عام': 'General', 'نباتات عصارية': 'Succulents', 'صبار': 'Succulents' };
+const CATEGORY: Record<string, string> = { 'أعشاب': 'Herbs', 'زهور': 'Flowers', 'عام': 'General', 'نباتات عصارية': 'Succulents', 'صبار': 'Succulents', 'نباتات داخلية': 'Indoor' };
 export const categoryLabel = (c: string) => CATEGORY[(c ?? '').trim()] ?? c;
 export function emojiFor(nameEn: string, category: string): string {
   const n = (nameEn ?? '').toLowerCase();

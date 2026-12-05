@@ -1,0 +1,358 @@
+/*
+  Sprouty "bold" design layer (v1.3).
+  Loaded AFTER styles.css (see angular.json → styles). It only overrides looks, never layout logic.
+  To go back to the previous look, remove "src/theme-bold.css" from angular.json.
+
+  Direction: heavy, clear type; fresh greens; crisp borders instead of soft shadows;
+  solid status colours instead of pastel pills; the same design in day and night mode.
+*/
+
+:root {
+  --bg: #e8efe9;              /* page background: soft mint, never pure white */
+  --surface: #f1f6f2;         /* cards and panels */
+  --surface-soft: #dde9dc;
+  --surface-sage: #d5eacc;    /* soft leaf: banner, ideal band */
+  --forest: #426f1a;          /* primary: the seedling's leaf green, darker so white text reads (5:1) */
+  --forest-deep: #1a2c11;     /* sidebar */
+  --forest-hover: #355a15;
+  --leaf: #b8de6f;            /* the leaf green from the login photo: highlights */
+  --sage: #426f1a;
+  --ink: #142010;
+  --muted: #56634f;
+  --line: #cad8ca;
+  --line-strong: #b5c7b5;
+  --success-bg: #b8de6f;  --success: #14240a;
+  --warning-bg: #f59e0b;  --warning: #241500;
+  --danger: #c2410c;
+  --radius: 14px;
+  --radius-lg: 18px;
+  --shadow: none;
+  --font-head: 'DM Sans', system-ui, sans-serif;
+}
+
+:root.dark-theme {
+  --bg: #0e150b;
+  --surface: #16210f;
+  --surface-soft: #1d2b15;
+  --surface-sage: #2e4a1b;
+  --forest: #b8de6f;          /* primary on dark: the leaf green itself */
+  --forest-deep: #090e06;
+  --forest-hover: #cfeb93;
+  --leaf: #b8de6f;
+  --sage: #cfeb93;
+  --ink: #eef5e6;
+  --muted: #a9b89c;
+  --line: #26361c;
+  --line-strong: #3a5229;
+  --success-bg: #b8de6f;  --success: #14240a;
+  --warning-bg: #fbbf24;  --warning: #241500;
+  --danger: #fb923c;
+  --shadow: none;
+}
+
+/* ---------- Typography: heavy and clear ---------- */
+body { color: var(--ink); }
+:is(h1, h2, h3, .welcome-banner h2, .photo-quote h2, .auth-form h1, .add-plant-hero-copy h1,
+    .add-plant-page .wizard-heading h2, .stat-card b) {
+  font-family: var(--font-head) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.035em;
+  font-style: normal;
+}
+h1 em, h2 em, .welcome-banner h2 em, .add-plant-hero-copy h1 em {
+  font-style: normal !important;
+  font-weight: 800 !important;
+  color: var(--forest) !important;
+}
+.eyebrow { color: var(--forest); font-weight: 800; letter-spacing: .14em; }
+.muted { color: var(--muted); }
+
+/* The plant's own words: a bold speech bubble instead of thin italics. */
+.plant-voice {
+  font: 700 17px/1.45 var(--font-head) !important;
+  font-style: normal !important;
+  color: var(--ink) !important;
+  background: var(--surface-soft);
+  border-left: 4px solid var(--forest);
+  border-radius: 4px 12px 12px 4px;
+  padding: 10px 14px;
+  min-height: 0;
+}
+
+/* ---------- Surfaces: crisp borders, no soft shadows ---------- */
+.card, .garden-card, .library-card, .plant-choice, .stat-card {
+  box-shadow: none !important;
+  border: 1.5px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+}
+.garden-card:hover, .library-card:hover, .plant-choice:hover {
+  border-color: var(--forest) !important;
+  transform: translateY(-2px);
+}
+.stat-card { border-left: 5px solid var(--forest) !important; }
+.stat-card small { color: var(--forest); }
+.welcome-banner, .add-plant-hero, .library-banner { border-radius: var(--radius-lg) !important; }
+.welcome-banner { background: var(--surface-sage) !important; }
+.welcome-banner h2 { color: var(--ink) !important; }
+.dark-theme .welcome-banner, .dark-theme .add-plant-hero { background: var(--surface-soft) !important; }
+.dark-theme .welcome-banner h2, .dark-theme .add-plant-hero-copy h1 { color: var(--ink) !important; }
+
+/* ---------- Buttons ---------- */
+.btn-primary, .btn, .btn-outline, .nav-cta { border-radius: 10px !important; font-weight: 800 !important; }
+.btn-primary, .btn { background: var(--forest); color: #fff; }
+.btn-primary:hover, .btn:hover { background: var(--forest-hover); }
+.btn-outline { border-width: 1.5px; border-color: var(--line-strong); }
+.btn-outline:hover { border-color: var(--forest); color: var(--forest); }
+
+/* ---------- Status: solid colours, readable at a glance ---------- */
+.status-pill, .badge { font-weight: 800 !important; border-radius: 8px !important; padding: 5px 10px !important; }
+.status-pill.healthy, .badge.ok { background: var(--success-bg) !important; color: var(--success) !important; }
+.status-pill.attention, .badge.bad { background: var(--warning-bg) !important; color: var(--warning) !important; }
+.badge.warn { background: #fde68a !important; color: #3b2a00 !important; }
+.status-pill:not(.healthy):not(.attention) { background: var(--line) !important; color: var(--ink) !important; }
+
+/* ---------- Tabs ---------- */
+.tabs button { border-radius: 8px !important; font-weight: 700; border-width: 1.5px !important; }
+.tabs button.selected { background: var(--forest) !important; border-color: var(--forest) !important; color: #fff; }
+:root:not(.dark-theme) input, :root:not(.dark-theme) select, :root:not(.dark-theme) textarea { background: #f7faf7 !important; }
+
+/* ---------- Sidebar ---------- */
+.sidebar { background: var(--forest-deep) !important; }
+.side-nav a { font-weight: 700; color: #dbe8cf; }
+.side-nav a.active { background: rgba(184, 222, 111, .14) !important; color: #fff !important; box-shadow: inset 4px 0 0 var(--leaf); }
+.side-count { background: var(--leaf) !important; color: #14240a !important; font-weight: 800; }
+.sidebar .brand-mark, .brand-symbol { background: var(--leaf) !important; color: #1a2c11 !important; }
+.tip-card { border: 1.5px solid rgba(255,255,255,.14) !important; background: rgba(255,255,255,.04) !important; }
+
+/* ---------- Gauges and chart ---------- */
+app-gauge .val { font-family: var(--font-head) !important; font-weight: 800 !important; letter-spacing: -0.04em; }
+app-gauge .ico { background: var(--surface-sage) !important; color: var(--forest) !important; }
+app-gauge .marker { background: var(--ink) !important; width: 5px !important; }
+app-gauge .ideal { background: var(--surface-sage) !important; }
+app-gauge .card.bad { border-color: var(--warning-bg) !important; }
+app-history-chart .chart-line { stroke: var(--forest) !important; }
+app-history-chart .ideal-band { fill: var(--surface-sage) !important; opacity: .9 !important; }
+
+/* ---------- Forms ---------- */
+input, select, textarea { border-width: 1.5px !important; border-radius: 10px !important; }
+input:focus, select:focus, textarea:focus { border-color: var(--forest) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--forest) 22%, transparent) !important; }
+label { font-weight: 800; }
+
+/* ---------- Topbar ---------- */
+.topbar { border-bottom: 1.5px solid var(--line) !important; }
+.theme-toggle, .notification-link { border-width: 1.5px !important; }
+.notification-link i { background: var(--warning-bg) !important; color: var(--warning) !important; font-weight: 800; }
+
+/* Night mode: same bright primary everywhere. */
+.dark-theme .btn-primary, .dark-theme .btn { background: var(--forest) !important; border-color: var(--forest) !important; color: #14240a !important; }
+.dark-theme .btn-primary:hover, .dark-theme .btn:hover { background: var(--forest-hover) !important; }
+.dark-theme .tabs button.selected { color: #14240a !important; }
+.dark-theme .topbar { background: var(--surface) !important; }
+.dark-theme .search-placeholder { background: var(--bg) !important; border-color: var(--line-strong) !important; }
+/* Night mode: every surface uses the same dark green tones (an older rule painted cards teal). */
+.dark-theme .card, .dark-theme .garden-card, .dark-theme .library-card, .dark-theme .wizard-card,
+.dark-theme .plant-modal, .dark-theme .plant-choice, .dark-theme .photo-options button,
+.dark-theme .profile-details > div, .dark-theme .account-note {
+  background: var(--surface) !important; border-color: var(--line-strong) !important; color: var(--ink);
+}
+.dark-theme .sidebar { background: var(--forest-deep) !important; }
+.dark-theme .add-plant-hero, .dark-theme .closing-section, .dark-theme .home-final-v3 { background: var(--surface-soft) !important; }
+.dark-theme .overview-page .stat-card:before { background: var(--forest) !important; }
+.dark-theme app-history-chart svg { background: var(--surface) !important; }
+
+/* ---------- Sign-in pages: real photo (a seedling in soil, "From Seed to Need") ---------- */
+/* ===== 2. Sign-in photo: words above the seedling, darker top so they stay readable ===== */
+.auth-photo, .recovery-photo {
+  background:
+    linear-gradient(180deg, rgba(4,18,9,.78) 0%, rgba(4,18,9,.55) 32%, rgba(4,18,9,0) 58%, rgba(4,18,9,.2) 100%),
+    url('/images/auth-photo.jpg') center 72% / cover no-repeat, #0d3b22 !important;
+}
+.photo-quote { top: 17% !important; bottom: auto !important; }
+.recovery-photo-copy { margin-top: 9vh !important; margin-bottom: auto !important; padding-bottom: 0 !important; }
+
+/* ===== 3. Highlight colour = the green of the seedling's leaves (was a pale mint) ===== */
+.auth-photo em, .recovery-photo em, .photo-quote h2 em { color: #b8de6f !important; }
+
+/* ===== 4. Bigger small text on the sign-in pages ===== */
+.photo-quote .eyebrow, .recovery-photo-copy .eyebrow { font-size: 14px !important; letter-spacing: .12em !important; color: #e3efcf !important; }
+.photo-quote p:last-child, .recovery-photo-copy p:last-child { font-size: 19px !important; line-height: 1.5 !important; color: #eef4e6 !important; max-width: 420px !important; }
+.photo-brand { font-size: 18px !important; }
+.auth-form .eyebrow { font-size: 14px !important; }
+.auth-form .muted { font-size: 17px !important; }
+.auth-switch { font-size: 17px !important; }
+.auth-legal { font-size: 15px !important; }
+.forgot-row a { font-size: 16px !important; }
+
+/* Recovery pages have a longer headline: start higher and a little smaller so it never covers the seedling */
+.recovery-photo-copy { margin-top: 4vh !important; }
+.recovery-photo-copy h1, .recovery-photo-copy h2 { font-size: clamp(2.2rem, 3.3vw, 3.1rem) !important; line-height: 1.05 !important; }
+.recovery-footnote { font-size: 15px !important; }
+
+.auth-panel .auth-brand { margin-right: 60px; }
+.success { background: var(--success-bg) !important; color: var(--success) !important; font-weight: 700; }
+.no-account-hint { margin-top: 10px; font-size: 15px !important; }
+.no-account-hint a { color: var(--forest); font-weight: 800; }
+
+/* Landing page and sign-in pages: larger reading text. */
+.home-lead, .home-statement p, .editorial-copy p, .home-final-v3 p, .sub, .intro-copy { font-size: 18px !important; line-height: 1.6 !important; }
+.home-step-card p { font-size: 16px !important; }
+.home-step-card h3 { font-size: 22px !important; }
+.public-nav nav > a:not(.nav-cta) { font-size: 15px !important; }
+.home-proof b { font-size: 16px !important; } .home-proof small { font-size: 14px !important; }
+.floating-note b { font-size: 15px !important; } .floating-note small { font-size: 13px !important; }
+.auth-form .muted, .auth-switch { font-size: 16px !important; }
+
+
+/* ---------- Readability: bigger, clearer text everywhere ----------
+   Every label that was 8–13 px is raised (8–9 → 12, 10 → 13, 11 → 14, 12–13 → 15). Body text is 16 px. */
+body { font-size: 16px !important; line-height: 1.55; }
+.btn-primary, .btn, .btn-outline, .nav-cta { font-size: 15px !important; padding: 12px 20px; }
+.side-nav a { font-size: 15px !important; padding: 13px 14px !important; }
+.side-nav a .nav-icon svg { width: 20px; height: 20px; }
+.garden-card h3, .library-card b, .plant-choice-copy b { font-size: 19px !important; }
+.garden-card small, .garden-card-title small { font-size: 14px !important; }
+.status-pill, .badge { font-size: 13px !important; }
+input, select, textarea { font-size: 16px !important; }
+label { font-size: 14px !important; }
+app-gauge .top { font-size: 15px; }
+app-gauge .range { font-size: 14px !important; }
+app-history-chart .axis, app-history-chart .y-axis { font-size: 12px !important; }
+app-history-chart .chart-note { font-size: 14px !important; }
+.eyebrow { font-size: 12px !important; }
+.back-link { font-size: 15px !important; }
+.btn-primary,.btn-outline,.btn { font-size: 15px !important; }
+label { font-size: 15px !important; }
+.error { font-size: 15px !important; }
+.success { font-size: 15px !important; }
+.badge,.status-pill { font-size: 14px !important; }
+.public-nav nav>a:not(.nav-cta) { font-size: 15px !important; }
+.nav-cta { font-size: 15px !important; }
+.auth-form .muted { font-size: 15px !important; }
+.auth-switch { font-size: 15px !important; }
+.auth-legal { font-size: 13px !important; }
+.side-label { font-size: 12px !important; }
+.side-nav a { font-size: 15px !important; }
+.side-count { font-size: 12px !important; }
+.tip-card span { font-size: 12px !important; }
+.profile-copy b { font-size: 14px !important; }
+.profile-copy small { font-size: 12px !important; }
+.search-placeholder { font-size: 15px !important; }
+.search-placeholder kbd { font-size: 11px !important; }
+.notification-link i { font-size: 11px !important; }
+.theme-toggle,.icon-button { font-size: 14px !important; }
+.banner-link,.text-link { font-size: 15px !important; }
+.stat-card small { font-size: 12px !important; }
+.stat-card span { font-size: 14px !important; }
+.garden-card-actions a { font-size: 14px !important; }
+.tabs button { font-size: 14px !important; }
+.stepper small { font-size: 13px !important; }
+.ideal-box { font-size: 15px !important; }
+.notification-copy p { font-size: 15px !important; }
+.notification-copy small { font-size: 13px !important; }
+.notification-actions a { font-size: 14px !important; }
+.hero .hero-note { font-size: 14px !important; }
+.hero-sticker b { font-size: 15px !important; }
+.hero-sticker small { font-size: 13px !important; }
+.feature-card p { font-size: 15px !important; }
+.quote-section span { font-size: 13px !important; }
+.public-footer { font-size: 14px !important; }
+.library-banner p:not(.eyebrow) { font-size: 15px !important; }
+.sensor-id { font-size: 13px !important; }
+.search-placeholder input { font-size: 15px !important; }
+.garden-card-actions button { font-size: 14px !important; }
+.plant-modal>p:not(.eyebrow) { font-size: 15px !important; }
+.nav-login { font-size: 15px !important; }
+.account-link { font-size: 15px !important; }
+.plant-choice-copy b { font-size: 15px !important; }
+.plant-choice-copy small { font-size: 13px !important; }
+.plant-count { font-size: 14px !important; }
+.photo-field-heading .muted { font-size: 14px !important; }
+.photo-preview b { font-size: 15px !important; }
+.photo-preview small { font-size: 14px !important; }
+.photo-options-heading b { font-size: 15px !important; }
+.photo-options-heading small { font-size: 13px !important; }
+.photo-options button span { font-size: 12px !important; }
+.plant-preview-panel>p.muted { font-size: 14px !important; }
+.ideal-box>b { font-size: 15px !important; }
+.ideal-box>div { font-size: 13px !important; }
+.profile-main p { font-size: 15px !important; }
+.profile-details span { font-size: 13px !important; }
+.profile-details b { font-size: 15px !important; }
+.account-note { font-size: 14px !important; }
+.settings-copy p,.settings-secondary p { font-size: 15px !important; }
+.theme-choice { font-size: 14px !important; }
+.settings-current b { font-size: 14px !important; }
+.settings-current small { font-size: 13px !important; }
+.add-plant-hero-copy>p:not(.eyebrow) { font-size: 15px !important; }
+.add-plant-trust span { font-size: 13px !important; }
+.selection-hint { font-size: 14px !important; }
+.add-plant-page .plant-choice-copy small { font-size: 13px !important; }
+.add-plant-page .photo-options button span { font-size: 13px !important; }
+.preview-live-dot { font-size: 11px !important; }
+.preview-caption { font-size: 14px !important; }
+.recovery-description { font-size: 15px !important; }
+.recovery-footnote { font-size: 13px !important; }
+.home-proof b { font-size: 15px !important; }
+.home-proof small { font-size: 13px !important; }
+.floating-note small { font-size: 12px !important; }
+.floating-note b { font-size: 14px !important; }
+.step-number { font-size: 12px !important; }
+.home-step-card p { font-size: 15px !important; }
+.editorial-copy>p:not(.eyebrow) { font-size: 15px !important; }
+.text-link { font-size: 15px !important; }
+.home-quote-v3 small { font-size: 12px !important; }
+.home-final-v3>div>p:not(.eyebrow) { font-size: 15px !important; }
+.plant-photo-placeholder { font-size: 14px !important; }
+.device-card code { font-size: 15px !important; }
+.device-field span { font-size: 14px !important; }
+.copy-btn { font-size: 15px !important; }
+.device-seen { font-size: 15px !important; }
+.updated-note { font-size: 14px !important; }
+@media (max-width: 760px) {
+  body { font-size: 15px !important; }
+  .side-nav a { font-size: 11px !important; padding: 6px 2px !important; }
+  .btn-primary, .btn, .btn-outline { font-size: 14px !important; }
+}
+
+/* ---------- Search bar: one clean field (no box inside the box) ---------- */
+.search-placeholder { background: var(--surface) !important; border: 1.5px solid var(--line-strong) !important; border-radius: 999px !important; }
+.search-placeholder:focus-within { border-color: var(--forest) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--forest) 20%, transparent) !important; }
+.search-placeholder input { border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 16px !important; }
+.search-placeholder kbd { background: var(--surface-soft) !important; border-color: var(--line) !important; color: var(--muted) !important; }
+.plant-search-wrap input, .library-search input { border-radius: 999px !important; }
+
+/* Light mode: soft surfaces everywhere instead of pure white */
+:root:not(.dark-theme) .topbar, :root:not(.dark-theme) .auth-panel, :root:not(.dark-theme) .public-nav { background: var(--surface) !important; }
+:root:not(.dark-theme) app-gauge .ico { background: var(--surface-sage) !important; color: var(--forest) !important; }
+.dark-theme .side-count, .dark-theme .sidebar .brand-mark { color: #14240a !important; }
+:root:not(.dark-theme) .search-placeholder input, :root.dark-theme .search-placeholder input { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* Connect Device button (My Plants): same colours as the rest of the app, also in night mode */
+.connect-device-btn { background: var(--surface-sage) !important; color: var(--forest) !important; border: 1.5px solid var(--line-strong) !important; font-weight: 800 !important; font-size: 14px !important; padding: 9px 16px !important; border-radius: 10px !important; margin-top: 4px; }
+.connect-device-btn:hover:not(:disabled) { border-color: var(--forest) !important; }
+.success-message { color: var(--forest) !important; font-size: 15px !important; font-weight: 700; }
+.error-message { color: var(--danger) !important; font-size: 15px !important; font-weight: 700; }
+
+/* ---- Public header on phones: one clean row (brand left, theme + Log in right) ---- */
+@media (max-width: 760px) {
+  .public-nav { flex-wrap: nowrap !important; align-items: center !important; min-height: 64px !important; height: 64px !important; padding: 0 16px !important; gap: 10px !important; }
+  .public-nav nav { display: none !important; }
+  .public-brand { font-size: 17px !important; gap: 8px !important; }
+  .public-brand .brand-symbol { width: 36px !important; height: 36px !important; }
+  .public-nav-actions { gap: 8px !important; margin-left: auto; }
+  .public-theme-toggle { width: 40px !important; height: 40px !important; padding: 0 !important; justify-content: center !important; }
+  .nav-login { font-size: 15px !important; padding: 9px 12px !important; border: 1.5px solid var(--line-strong); border-radius: 10px; }
+  .nav-cta { padding: 10px 14px !important; font-size: 14px !important; gap: 6px !important; white-space: nowrap !important; }
+  .public-theme-toggle .theme-icon { font-size: 20px !important; line-height: 1 !important; display: inline !important; }
+}
+@media (max-width: 480px) {
+  .nav-cta { display: none !important; }   /* the hero already has "Start your garden" */
+}
+
+/* Sun / moon icons in the theme toggles (were text glyphs that rendered tiny) */
+.theme-icon svg { width: 20px !important; height: 20px !important; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .theme-icon { display: inline-flex !important; align-items: center; }
+
+/* No near-white surfaces; readable accent on the dark closing section */
+.profile-card, .card.profile-card { background: var(--surface) !important; }
+.home-final-v3 h2 em, .closing-section h2 em { color: #b8de6f !important; }

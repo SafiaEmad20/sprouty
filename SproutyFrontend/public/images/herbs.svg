@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Herb in a pot">
+  <rect width="800" height="600" fill="#e9f1e6"/>
+  <circle cx="400" cy="250" r="210" fill="#d7eacb"/>
+  <g stroke="#2f5a12" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M400 430 V230"/><path d="M400 340 C360 310 330 280 318 236"/><path d="M400 300 C440 270 470 240 486 196"/><path d="M400 380 C450 360 490 340 520 300"/><path d="M400 395 C350 380 310 360 284 322"/>
+  </g>
+  <g fill="#7db83e" stroke="#2f5a12" stroke-width="5">
+    <path d="M400 230 c-40-30-40-90 0-120 c40 30 40 90 0 120z"/>
+    <path d="M318 236 c-50 6-86-30-86-70 c46-6 84 26 86 70z"/>
+    <path d="M486 196 c50-4 82 30 82 70 c-46 4-80-26-82-70z"/>
+    <path d="M520 300 c48-14 92 14 100 52 c-46 14-88-12-100-52z"/>
+    <path d="M284 322 c-46-18-92 6-102 44 c44 18 90-4 102-44z"/>
+    <path d="M400 300 c-34-22-38-70-8-96 c34 22 38 70 8 96z" fill="#97cc58"/>
+  </g>
+  <g stroke="#2f5a12" stroke-width="3" fill="none" opacity=".55">
+    <path d="M400 222 V128"/><path d="M314 230 L246 172"/><path d="M490 192 L556 254"/><path d="M524 298 L606 346"/><path d="M280 320 L196 360"/>
+  </g>
+  <path d="M290 420 h220 l-26 150 h-168z" fill="#d9692f"/>
+  <rect x="276" y="402" width="248" height="44" rx="8" fill="#e8814a"/>
+  <rect x="276" y="402" width="248" height="12" rx="6" fill="#f29a63"/>
+</svg>

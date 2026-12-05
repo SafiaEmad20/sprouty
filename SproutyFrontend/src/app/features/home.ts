@@ -56,7 +56,7 @@ import { AuthService } from '../core/auth.service';
 
         <div class="home-hero-visual">
           <img
-            src="https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1500&q=90"
+            src="/images/site/hero.jpg"
             alt="A sunlit indoor garden filled with lush green plants"
           >
 
@@ -104,7 +104,7 @@ import { AuthService } from '../core/auth.service';
 
           <div class="step-art step-art-one">
             <img
-              src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=85"
+              src="/images/site/step-sprout.jpg"
               alt="Green plant growing in brown soil"
             >
           </div>
@@ -121,7 +121,7 @@ import { AuthService } from '../core/auth.service';
 
           <div class="step-art step-art-two">
             <img
-              src="https://images.unsplash.com/photo-1520412099551-62b6bafeb5bb?auto=format&fit=crop&w=900&q=85"
+              src="/images/site/step-sensor.jpg"
               alt="Green bonsai tree against a dark background"
             >
           </div>
@@ -138,8 +138,8 @@ import { AuthService } from '../core/auth.service';
 
           <div class="step-art step-art-three">
             <img
-              src="https://plus.unsplash.com/premium_photo-1675864662842-6efc0ef31f67?auto=format&fit=crop&w=900&q=85"
-              alt="A green plant with large leaves in front of a pink wall"
+              src="/images/plants/pothos.jpg"
+              alt="A healthy pothos plant in a light grey pot"
             >
           </div>
 
@@ -155,7 +155,7 @@ import { AuthService } from '../core/auth.service';
       <section class="home-editorial-v3">
         <div class="editorial-image">
           <img
-            src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1200&q=90"
+            src="/images/site/leaves.jpg"
             alt="Fresh green leaves in natural light"
           >
         </div>
@@ -222,7 +222,7 @@ import { AuthService } from '../core/auth.service';
 
           <div class="final-image-wrapper">
             <img
-              src="https://images.unsplash.com/photo-1747644412733-003313c88f1f?auto=format&fit=crop&w=1400&q=90"
+              src="/images/site/living-room.jpg"
               alt="A beautiful potted plant in a bright and peaceful living room"
               loading="lazy"
             >

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Plant picture">
+  <rect width="800" height="600" fill="#e9f1e6"/>
+  <circle cx="400" cy="300" r="200" fill="#d7eacb"/>
+  <path d="M520 150 C380 150 270 220 262 330 c-6 70 40 120 106 120 C470 450 520 330 520 150z" fill="#7db83e" stroke="#2f5a12" stroke-width="8"/>
+  <path d="M270 470 C330 380 400 300 488 214" fill="none" stroke="#2f5a12" stroke-width="8" stroke-linecap="round"/>
+  <path d="M352 380 l-40-30 M392 334 l-34-40 M430 290 l-28-42 M392 334 l48 4 M430 290 l42 0" stroke="#2f5a12" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+</svg>

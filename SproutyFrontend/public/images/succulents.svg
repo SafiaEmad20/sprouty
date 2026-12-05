@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Cactus and aloe in pots">
+  <rect width="800" height="600" fill="#f6efdc"/>
+  <circle cx="400" cy="270" r="215" fill="#ecdfba"/>
+  <g fill="#6faa34" stroke="#2f5a12" stroke-width="6">
+    <rect x="330" y="140" width="90" height="300" rx="45"/>
+    <path d="M330 300 h-40 a30 30 0 0 1 -30 -30 v-80 a26 26 0 0 1 52 0 v62 h18z"/>
+    <path d="M420 250 h40 a30 30 0 0 0 30 -30 v-60 a26 26 0 0 0 -52 0 v42 h-18z"/>
+  </g>
+  <g stroke="#2f5a12" stroke-width="4" opacity=".6"><path d="M375 160 V430"/><path d="M352 175 V420"/><path d="M398 175 V420"/></g>
+  <g stroke="#fff6d8" stroke-width="4" stroke-linecap="round">
+    <path d="M325 200 l-10 -6"/><path d="M425 230 l10 -6"/><path d="M325 330 l-10 -6"/><path d="M425 360 l10 -6"/><path d="M262 205 l-10 -4"/><path d="M490 175 l10 -4"/>
+  </g>
+  <circle cx="375" cy="138" r="16" fill="#ff5f7e" stroke="#c4314f" stroke-width="5"/>
+  <path d="M296 420 h158 l-20 150 h-118z" fill="#d9692f"/><rect x="284" y="404" width="182" height="38" rx="8" fill="#e8814a"/>
+  <g fill="#8cc455" stroke="#2f5a12" stroke-width="5">
+    <path d="M560 470 C540 400 520 350 500 300 C545 350 570 400 580 470z"/>
+    <path d="M580 470 C585 390 600 330 620 270 C628 340 615 410 600 470z"/>
+    <path d="M600 470 C625 410 655 370 690 330 C672 395 645 440 618 474z"/>
+    <path d="M565 474 C540 430 505 400 470 380 C500 420 530 450 552 476z"/>
+  </g>
+  <path d="M520 466 h130 l-16 104 h-98z" fill="#3c6e8f"/><rect x="510" y="452" width="150" height="30" rx="7" fill="#4f88ad"/>
+</svg>

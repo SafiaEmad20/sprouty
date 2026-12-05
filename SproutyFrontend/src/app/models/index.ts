@@ -15,7 +15,7 @@ export interface PlantRequirement {
 }
 export interface Plant {
   id: string; userId: string; plantTypeId: string; nickname: string; imageUrl: string | null;
-  addedAt: string; sensorId?: string | null;
+  addedAt: string; sensorId?: string | null; deviceCode?: string | null;
 }
 export interface SensorReading {
   id: string; sensorId: string; moisture: number; temperature: number; humidity: number;

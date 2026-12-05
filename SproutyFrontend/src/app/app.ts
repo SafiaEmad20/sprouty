@@ -5,6 +5,7 @@ import { AuthService } from './core/auth.service';
 import { ThemeService } from './core/theme.service';
 import { NotificationsService } from './services/notifications.service';
 import { Navbar } from './shared/navbar';
+import { installImageFallback } from './core/plant-images';
 
 @Component({
   selector: 'app-root',
@@ -38,7 +39,7 @@ import { Navbar } from './shared/navbar';
           <header class="topbar">
             <div class="search-placeholder">
               <span aria-hidden="true">⌕</span>
-              <input aria-label="Search your garden" placeholder="Search your garden..." [value]="searchQuery"
+              <input aria-label="Search your plants" placeholder="Search your plants..." [value]="searchQuery"
                 (input)="searchQuery=$any($event.target).value" (keydown.enter)="goToLibrary()">
               <kbd>↵</kbd>
             </div>
@@ -46,7 +47,7 @@ import { Navbar } from './shared/navbar';
               <a class="notification-link" routerLink="/notifications" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg> @if (notes.unread() > 0) { <i>{{ notes.unread() }}</i> }</a>
               <button class="theme-toggle" type="button" (click)="theme.toggle()"
                 [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
-                <span class="theme-icon" aria-hidden="true">{{ theme.isDark() ? '☼' : '◐' }}</span>
+                <span class="theme-icon" aria-hidden="true">@if (theme.isDark()) {<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>} @else {<svg viewBox="0 0 24 24"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>}</span>
                 <span>{{ theme.isDark() ? 'Light mode' : 'Dark mode' }}</span>
               </button>
             </div>
@@ -77,9 +78,12 @@ export class App {
   }
 
   constructor() {
+    installImageFallback(document);
     this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(event => {
       const url = (event as NavigationEnd).urlAfterRedirects.split('?')[0];
       this.isAuthRoute.set(['/login', '/register', '/forgot-password', '/reset-password'].includes(url));
+      // Keep the search box in sync with the My Plants search (and clear it elsewhere).
+      this.searchQuery = url === '/my-plants' ? (this.router.parseUrl((event as NavigationEnd).urlAfterRedirects).queryParamMap.get('q') ?? '') : '';
     });
     effect(() => {
       if (this.auth.user()) this.notes.load();

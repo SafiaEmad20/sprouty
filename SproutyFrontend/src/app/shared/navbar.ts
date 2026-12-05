@@ -18,7 +18,7 @@ import { ThemeService } from '../core/theme.service';
       <div class="public-nav-actions">
         <button class="theme-toggle public-theme-toggle" type="button" (click)="theme.toggle()"
           [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
-          <span class="theme-icon" aria-hidden="true">{{ theme.isDark() ? '☼' : '◐' }}</span>
+          <span class="theme-icon" aria-hidden="true">@if (theme.isDark()) {<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>} @else {<svg viewBox="0 0 24 24"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>}</span>
           <span>{{ theme.isDark() ? 'Light mode' : 'Dark mode' }}</span>
         </button>
         <a routerLink="/login" class="nav-login">Log in</a>

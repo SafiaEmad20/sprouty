@@ -23,14 +23,17 @@ export class PlantsService {
   getPlantType(id: string): Observable<{ type: PlantType; requirement: PlantRequirement | null }> {
     return this.http.get<ApiPlantType>(`${API_URL}/plant-types/${id}`).pipe(map(mapPlantType));
   }
+  /** Typo-tolerant search done by the API (best match first): "mnit" finds Mint, "نعنع" finds نعناع. */
   searchPlantTypes(q: string): Observable<PlantType[]> {
     const query = q.trim();
     if (!query) return this.getPlantTypes();
-    return this.getPlantTypes().pipe(map(list => list.filter(t => (t.nameEn + ' ' + t.nameAr + ' ' + t.category).toLocaleLowerCase().includes(query.toLocaleLowerCase()))));
+    return this.http.get<ApiPlantType[]>(`${API_URL}/plant-types/search`, { params: { q: query } })
+      .pipe(map(list => list.map(x => mapPlantType(x).type)));
   }
-  getMyPlants(_search = ''): Observable<Plant[]> {
-    // The current API list endpoint has no search query; My Plants filters the joined plant/type data locally.
-    return this.http.get<Plant[]>(`${API_URL}/plants`);
+  /** The user's plants; with a search text the API filters by nickname or plant type (typo tolerant). */
+  getMyPlants(search = ''): Observable<Plant[]> {
+    const q = search.trim();
+    return this.http.get<Plant[]>(`${API_URL}/plants`, q ? { params: { search: q } } : {});
   }
   getPlant(id: string): Observable<Plant> { return this.http.get<Plant>(`${API_URL}/plants/${id}`); }
   addPlant(plantTypeId: string, nickname: string, imageUrl = ''): Observable<Plant> {

@@ -207,6 +207,40 @@ namespace Sprouty.Tests
                 store.SensorProcessingService().VerifyDeviceCodeAsync(Guid.NewGuid(), "SPR-x"));
         }
 
+        // USB serial path: the ESP32 JSON carries "deviceCode", and the reading goes to that sensor's plant.
+        [Fact]
+        public async Task A_serial_reading_is_routed_to_the_plant_that_owns_the_device_code()
+        {
+            var store = new TestStore();
+            var (_, firstPlant, firstSensor) = await store.AddUserWithPlantAsync();
+            var (_, secondPlant, secondSensor) = await store.AddUserWithPlantAsync(TestStore.MintTypeId);
+
+            var status = await store.SensorProcessingService().AddDeviceReadingAsync(
+                "  " + secondSensor.DeviceCode + " ",
+                new AddSensorReadingRequestDto { Moisture = 20, Temperature = 22, Humidity = 55, Light = 1638 });
+
+            Assert.Equal(secondPlant, status.PlantId);
+            Assert.Equal(PlantStatus.NeedsWater, status.Status);
+            Assert.Equal(secondSensor.Id, Assert.Single(store.Readings).SensorId);
+            Assert.DoesNotContain(store.Readings, r => r.SensorId == firstSensor.Id);
+            Assert.NotEqual(firstPlant, secondPlant);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData("SPR-does-not-exist")]
+        public async Task A_serial_reading_with_a_missing_or_unknown_device_code_is_rejected(string code)
+        {
+            var store = new TestStore();
+            await store.AddUserWithPlantAsync();
+
+            await Assert.ThrowsAsync<DeviceUnauthorizedException>(() => store.SensorProcessingService().AddDeviceReadingAsync(
+                code, new AddSensorReadingRequestDto { Moisture = 20, Temperature = 22, Humidity = 55, Light = 1638 }));
+
+            Assert.Empty(store.Readings);
+        }
+
         [Fact]
         public async Task The_plant_response_shows_the_sensor_id_and_device_code()
         {

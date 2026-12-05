@@ -189,7 +189,13 @@ namespace Sprouty.Api
                 });
             }
 
-            app.UseHttpsRedirection();
+            // In Development the Angular proxy talks to the API over http://localhost:5170, which both the
+            // "http" and "https" profiles listen on. Redirecting that to https would break the proxy
+            // (the browser would be sent to another origin), so redirect only outside Development.
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHttpsRedirection();
+            }
 
             app.UseCors(FrontendCorsPolicy);
 

@@ -34,6 +34,13 @@ interface Row {
         </a>
       </div>
 
+      @if (query() && rows().length) {
+        <p class="muted search-summary">
+          {{ rows().length }} {{ rows().length === 1 ? 'plant' : 'plants' }} found for “{{ query() }}” ·
+          <a routerLink="/my-plants">Show all</a>
+        </p>
+      }
+
       <div class="garden-grid">
 
         @for (r of rows(); track r.plant.id) {
@@ -132,13 +139,21 @@ interface Row {
         <p class="error">{{ error() }}</p>
       }
 
-      @if (!loading() && !rows().length && !error()) {
+      @if (!loading() && !rows().length && !error() && query()) {
+        <div class="card no-data search-empty">
+          <h2>No plants match “{{ query() }}”.</h2>
+          <p class="muted">Try another name or plant type. Small typos are fine.</p>
+          <a class="btn-outline" routerLink="/my-plants">Show all my plants</a>
+        </div>
+      }
+
+      @if (!loading() && !rows().length && !error() && !query()) {
 
         <div class="card no-data">
 
           <div class="empty-photo">
             <img
-              src="https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=700&q=80"
+              src="/images/site/hero.jpg"
               alt="Sunlit green houseplants">
           </div>
 
@@ -169,6 +184,7 @@ export class MyPlants {
   rows = signal<Row[]>([]);
   loading = signal(true);
   error = signal('');
+  query = signal('');
 
   connectingPlantId = signal<string | null>(null);
 
@@ -250,8 +266,9 @@ export class MyPlants {
 
   }
 
-  load(search = '') {
+  load(search = this.query()) {
 
+    this.query.set(search.trim());
     this.error.set('');
     this.loading.set(true);
 
@@ -262,23 +279,11 @@ export class MyPlants {
 
       next: ([list, types]) => {
 
-        const q = search.trim().toLocaleLowerCase();
-
-        const rows = list
-          .map(plant => ({
-            plant,
-            type: types.find(t => t.id === plant.plantTypeId)
-          }))
-          .filter(row =>
-            !q ||
-            (
-              row.plant.nickname +
-              ' ' +
-              (row.type?.nameEn ?? '') +
-              ' ' +
-              (row.type?.nameAr ?? '')
-            ).toLocaleLowerCase().includes(q)
-          );
+        // The API already filtered by nickname or plant type (typo tolerant, best match first).
+        const rows = list.map(plant => ({
+          plant,
+          type: types.find(t => t.id === plant.plantTypeId)
+        }));
 
         this.rows.set(rows);
         this.loading.set(false);

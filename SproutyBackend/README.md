@@ -316,12 +316,11 @@ Missing or invalid fields (model validation) return the standard ASP.NET shape w
 - [x] Device code (`X-Device-Code`) on the device endpoints
 - [x] Rate limiting on `/api/auth/*` and a `/health` endpoint
 - [x] 12-type plant library
-- [x] 99 automated tests (xUnit) in `tests/Sprouty.Tests`: run with **Test → Run All Tests** or `dotnet test`
+- [x] 103 automated tests (xUnit) in `tests/Sprouty.Tests`: run with **Test → Run All Tests** or `dotnet test`
 
 ## 🗺️ Planned / Known Limitations
 
 - **Plant voice:** messages are in English; Egyptian-Arabic messages are planned.
-- **IoT integration:** the ESP32 firmware is under development; connecting it to the device API is the next step.
 - **Sensor offline detection:** `LastSeenAt` is updated with every reading, but sensors are not yet marked `Offline` automatically. The device code is stored as plain text and cannot be regenerated yet.
 - **Status history endpoint:** statuses are stored but not yet exposed through an endpoint.
 - **Plant images:** an image upload endpoint is planned; today `imageUrl` accepts an `http(s)` link or a built-in app photo path such as `/images/basil.jpg`.
@@ -332,10 +331,10 @@ Missing or invalid fields (model validation) return the standard ASP.NET shape w
 
 ## 📡 IoT Device Integration
 
-Sprouty includes an **ESP32-based IoT device** with sensors placed next to the plant. The hardware components are ready and the firmware is being developed by the IoT team.
+Sprouty includes an **ESP32-based IoT device** with sensors placed next to the plant. The firmware is in `ESP32-Firmware/` at the repository root (Arduino IDE).
 
 - Each plant gets its own sensor record when it is added, with a **sensor ID** and a **device code** (`SPR-...`).
-- Over Wi-Fi the device posts to `POST /api/sensors/{sensorId}/readings` with the header `X-Device-Code`. Over USB, `SerialSensorReaderService` and `SerialReadingPersistenceService` save the readings to a configured plant (see the root README).
+- Over Wi-Fi the device posts to `POST /api/sensors/{sensorId}/readings` with the header `X-Device-Code`. Over USB, the firmware puts the plant's `deviceCode` in every JSON line; `SerialReadingPersistenceService` uses it to find the plant (see the root README).
 - The backend then evaluates the plant's health and creates notifications, exactly as it does for manual readings.
 - Without hardware, `tools/device-simulator.ps1` (repository root) sends readings like the device.
 

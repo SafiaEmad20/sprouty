@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Flowering plant in a pot">
+  <rect width="800" height="600" fill="#fde9ec"/>
+  <circle cx="400" cy="250" r="210" fill="#f9cfd7"/>
+  <g stroke="#2f5a12" stroke-width="7" stroke-linecap="round" fill="none"><path d="M400 430 V220"/><path d="M400 360 C440 330 480 300 520 250"/><path d="M400 330 C360 300 320 270 290 225"/></g>
+  <g fill="#7db83e" stroke="#2f5a12" stroke-width="5">
+    <path d="M400 380 c-50-6-96 20-110 58 c52 8 96-18 110-58z"/><path d="M400 395 c50-10 96 12 112 50 c-50 12-96-10-112-50z"/>
+  </g>
+  <g stroke="#a3173a" stroke-width="5">
+    <circle cx="400" cy="185" r="72" fill="#e8365d"/><path d="M400 128 c-40 10-56 50-30 80 c-30-40 10-70 30-80z" fill="#ff6b8a"/>
+    <circle cx="400" cy="190" r="40" fill="#ff5277"/><path d="M380 180 c10-20 40-20 44 4 c-10-10-30-12-44-4z" fill="#ffc0cd"/>
+    <circle cx="520" cy="240" r="46" fill="#ff8fab"/><circle cx="520" cy="240" r="20" fill="#ffd166"/>
+    <circle cx="290" cy="222" r="42" fill="#ffb14a"/><circle cx="290" cy="222" r="17" fill="#e8365d"/>
+  </g>
+  <path d="M300 420 h200 l-24 150 h-152z" fill="#d9692f"/><rect x="286" y="402" width="228" height="42" rx="8" fill="#e8814a"/>
+</svg>

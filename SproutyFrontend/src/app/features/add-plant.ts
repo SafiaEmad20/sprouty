@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { PlantsService } from '../services/plants.service';
 import { apiErrorMessage } from '../core/api-error';
 import { PlantRequirement, PlantType } from '../models';
-import { plantPhoto } from '../core/plant-images';
+import { isValidImageUrl, plantPhoto } from '../core/plant-images';
 
 @Component({
   selector: 'app-add-plant',
@@ -18,7 +20,7 @@ import { plantPhoto } from '../core/plant-images';
           <p>Choose a plant you love. We'll help you understand what it needs to thrive.</p>
           <div class="add-plant-trust"><span>01&nbsp; Choose your plant</span><span>02&nbsp; Make it yours</span></div>
         </div>
-        <div class="add-plant-hero-image"><img src="https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1200&q=90" alt="Sunlit indoor plants with lush green leaves"></div>
+        <div class="add-plant-hero-image"><img src="/images/site/hero.jpg" alt="Sunlit indoor plants with lush green leaves"></div>
       </section>
       <p class="muted add-intro">Choose your plant, give it a name, and add a photo to make its place in your garden feel personal.</p>
 
@@ -32,7 +34,7 @@ import { plantPhoto } from '../core/plant-images';
 
       @if (step() === 1) {
         <section class="card wizard-card">
-          <div class="wizard-heading"><div><p class="eyebrow">THE PLANT LIBRARY</p><h2>Which plant are we adding?</h2><p class="muted">Explore the collection and choose the one you have at home.</p></div><span class="plant-count">{{ filteredTypes().length }} plants</span></div>
+          <div class="wizard-heading"><div><p class="eyebrow">THE PLANT LIBRARY</p><h2>Which plant are we adding?</h2><p class="muted">Explore the collection and choose the one you have at home.</p></div><span class="plant-count">{{ filteredTypes().length }} {{ filteredTypes().length === 1 ? 'plant' : 'plants' }}</span></div>
           <label for="plant-search">Find your plant</label>
           <div class="plant-search-wrap"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span><input id="plant-search" class="plant-search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search by name or plant type…"></div>
           <p class="selection-hint">Choose a plant to see its photo and care preferences.</p>
@@ -102,10 +104,10 @@ export class AddPlant {
   private route = inject(ActivatedRoute);
 
   readonly photoOptions = [
-    { label: 'Sunlit leaves', url: 'https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=900&q=85' },
-    { label: 'Monstera', url: 'https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=900&q=85' },
-    { label: 'Green corner', url: 'https://images.unsplash.com/photo-1613143323550-7a9044756070?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D' },
-    { label: 'Indoor garden', url: 'https://images.unsplash.com/photo-1612088285825-e4f098c3fc20?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D' },
+    { label: 'Sunlit leaves', url: '/images/covers/sunlit-leaves.jpg' },
+    { label: 'Monstera', url: '/images/covers/monstera.jpg' },
+    { label: 'Green corner', url: '/images/covers/green-corner.jpg' },
+    { label: 'Indoor garden', url: '/images/covers/indoor-garden.jpg' },
   ];
 
   types = signal<PlantType[]>([]);
@@ -120,11 +122,22 @@ export class AddPlant {
   saveError = signal('');
   saving = signal(false);
 
-  filteredTypes = computed(() =>
-    this.types().filter(t => (t.nameEn + ' ' + t.nameAr + ' ' + t.category).toLowerCase().includes(this.query().toLowerCase())),
-  );
+  // null = no search; otherwise the ids returned by the API search, best match first.
+  private matchIds = signal<string[] | null>(null);
+  filteredTypes = computed(() => {
+    const ids = this.matchIds();
+    if (!ids) return this.types();
+    return ids.map(id => this.types().find(t => t.id === id)).filter((t): t is PlantType => !!t);
+  });
 
   constructor() {
+    toObservable(this.query).pipe(
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap(q => q.trim() ? this.svc.searchPlantTypes(q).pipe(catchError(() => of(null))) : of(null)),
+      takeUntilDestroyed(),
+    ).subscribe(r => this.matchIds.set(r ? r.map(t => t.id) : null));
+
     this.svc.getPlantTypes().subscribe({
       next: list => {
         this.types.set(list);
@@ -157,8 +170,8 @@ export class AddPlant {
     const t = this.selected();
     if (!t) return;
     const url = this.imageUrl.trim();
-    if (url && (!/^https?:\/\//i.test(url) || url.length > 500)) {
-      this.saveError.set('Please enter a valid image URL (up to 500 characters).');
+    if (!isValidImageUrl(url)) {
+      this.saveError.set('Please enter an image link that starts with https:// (up to 500 characters).');
       return;
     }
     this.saving.set(true);
