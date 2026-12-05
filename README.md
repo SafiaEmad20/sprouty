@@ -48,15 +48,15 @@ The project follows **Clean Architecture** and is built with **ASP.NET Core Web 
 | Plant Management (CRUD) | ✅ Completed |
 | Sensor Readings & Plant Health Evaluation | ✅ Completed |
 | Notifications | ✅ Completed |
-| Automated Tests | ✅ Completed (103 backend + 21 frontend) |
+| Automated Tests | ✅ Completed (103 backend + 23 frontend) |
 | Device Security, Rate Limiting & Health Check | ✅ Completed |
 | Typo-Tolerant Plant Search (API) | ✅ Completed |
 | Angular Frontend | ✅ Completed (refreshed UI with light / dark mode) |
 | Frontend–Backend Integration | ✅ Completed (all screens use the live API, mock data turned off) |
-| ESP32 IoT Device | 🚧 In Progress (device sends readings over USB; firmware in `ESP32-Firmware/`) |
-| IoT–Backend Integration | 🚧 In Progress (USB readings are saved to a configured plant every 30 seconds) |
+| ESP32 IoT Device | ✅ Completed (device sends readings over USB; firmware in `ESP32-Firmware/`) |
+| IoT–Backend Integration | ✅ Completed (Connect Device pairs a board with a plant; every USB reading is saved on the plant that owns its device code) |
 | Friendly Plant Voice Messages | ✅ Completed (backend: first-person messages and "feeling better" updates) |
-| End-to-End Testing (device → API → app) | 🔜 Next step |
+| End-to-End Testing (device → API → app) | ✅ Completed |
 
 ---
 
@@ -81,11 +81,14 @@ The project follows **Clean Architecture** and is built with **ASP.NET Core Web 
 - 🔌 Device input: HTTP device API protected by a per-sensor device code (`X-Device-Code`), plus a USB serial reader that saves ESP32 readings automatically
 - 🚦 Rate limiting on login / register / password reset (10 requests per minute per IP)
 - ❤️ `GET /health` shows whether the API and the database are up
-- ✅ 103 automated backend tests (xUnit) and 21 frontend tests, plus a device simulator for demos
+- 🔗 **Connect Device**: one click sends the plant’s device code to the ESP32 over USB; the board keeps it in flash
+- 🔄 The plant page refreshes itself every 15 seconds (polling), so new readings appear without reloading
+- 🖼️ A real photo for each of the 12 plant types and every page, stored in the app (works without internet)
+- 📱 Phone layout with a bottom tab bar and a one-row header
+- ✅ 103 automated backend tests (xUnit) and 23 frontend tests, plus a device simulator for demos
 
 **In progress / Planned**
 
-- 📡 ESP32 IoT device sending live plant readings end to end
 - 🗣️ Plant voice in Egyptian Arabic
 - 📈 Plant Status History view
 - 👤 Admin Management
@@ -320,6 +323,9 @@ All project files are stored directly in this repository.
 | [`SproutyBackend/README.md`](SproutyBackend/README.md) | Backend setup guide and full API reference |
 | [`SproutyFrontend/`](SproutyFrontend/) | Angular 20 client source code |
 | [`SproutyFrontend/README.md`](SproutyFrontend/README.md) | Frontend setup guide |
+| [`ESP32-Firmware/`](ESP32-Firmware/) | Arduino program for the ESP32 sensor station |
+| [`Docs/Sprouty-Demo.mp4`](Docs/Sprouty-Demo.mp4) | 3-minute walkthrough of the app (recorded on a test setup where a simulated ESP32 sends the readings) |
+| [`tools/device-simulator.ps1`](tools/device-simulator.ps1) | Sends readings like the ESP32 does, for demos without hardware |
 | Swagger UI | Live API documentation at `https://localhost:7092/swagger` while the API is running |
 
 ---
@@ -365,9 +371,9 @@ Developed as a **DEPI Full Stack .NET Web Developer Capstone Project** at **YAT 
 | 7 | Account Recovery | Forgot / reset password by email | 18 Nov 2026 | ✅ Done |
 | 8 | Frontend Integration & UI | Live API on every screen, reset-password page, refreshed UI with light / dark mode, profile and settings | 15 – 25 Nov 2026 | ✅ Done |
 | 9 | Integration Fixes & Search | Enum names, UTC dates, CORS, required readings, light percentage, typo-tolerant search, safer password reset | 24 Nov 2026 | ✅ Done |
-| 10 | IoT Device | ESP32 hardware and firmware; USB serial reader and automatic saving of readings | Nov 2026 | 🚧 In Progress |
-| 11 | End-to-End Integration | Device → API → app working together on one machine | Upcoming | 🔜 Next |
-| 12 | Testing & Quality Release | 103 backend + 21 frontend automated tests, plant voice, device code, rate limiting, health check, 12-type plant library | Dec 2026 | ✅ Done |
+| 10 | IoT Device | ESP32 hardware and firmware; USB serial reader and automatic saving of readings | Nov – Dec 2026 | ✅ Done |
+| 11 | End-to-End Integration | Device → API → app working together on one machine, paired with Connect Device | Dec 2026 | ✅ Done |
+| 12 | Testing & Quality Release | 103 backend + 23 frontend automated tests, plant voice, device code, rate limiting, health check, 12-type plant library | Dec 2026 | ✅ Done |
 | 13 | User Testing | Trial with 5–10 real users from the target group (ages 18–25) | Upcoming | 🔜 Planned |
 | 14 | Final Delivery | Documentation, presentation and demo | Dec 2026 | 🔜 Planned |
 
