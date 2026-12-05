@@ -18,6 +18,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Sprouty.Api.BackgroundServices;
 using Sprouty.Infrastructure.Services;
+using Sprouty.Api.Services;
 
 using System.Text.Json.Serialization;
 namespace Sprouty.Api
@@ -68,6 +69,9 @@ namespace Sprouty.Api
 
             // Register Application and Infrastructure services
             builder.Services.AddInfrastructure();
+
+            builder.Services.AddSingleton<ISerialConnectionService, SerialConnectionService>();
+            builder.Services.AddScoped<IDeviceManagementService, DeviceManagementService>();
 
             builder.Services.AddSingleton<ISensorReadingStore, InMemorySensorReadingStore>();
             builder.Services.AddHostedService<SerialSensorReaderService>();

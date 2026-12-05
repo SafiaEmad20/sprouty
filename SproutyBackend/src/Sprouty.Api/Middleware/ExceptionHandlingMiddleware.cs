@@ -6,15 +6,19 @@ namespace Sprouty.Api.Middleware
     public class ExceptionHandlingMiddleware
     {
         private readonly RequestDelegate _next;
+        private readonly IWebHostEnvironment _environment;
         private readonly ILogger<ExceptionHandlingMiddleware> _logger;
 
         public ExceptionHandlingMiddleware(
-            RequestDelegate next,
-            ILogger<ExceptionHandlingMiddleware> logger)
+         RequestDelegate next,
+         ILogger<ExceptionHandlingMiddleware> logger,
+         IWebHostEnvironment environment)
         {
             _next = next;
             _logger = logger;
+            _environment = environment;
         }
+
 
         public async Task InvokeAsync(HttpContext context)
         {
@@ -76,11 +80,17 @@ namespace Sprouty.Api.Middleware
             {
                 _logger.LogError(ex, "An unexpected error occurred.");
 
+                if (_environment.IsDevelopment())
+                {
+                    Console.Error.WriteLine(ex.ToString());
+                }
+
                 await WriteResponse(
                     context,
                     StatusCodes.Status500InternalServerError,
                     "An unexpected error occurred.");
             }
+
         }
 
         private static async Task WriteResponse(

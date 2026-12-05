@@ -6,6 +6,8 @@ import { ApiAddReadingResponse, ApiLatestReading, ApiPlantType, ApiSensorReading
 import { mapPlantType } from '../core/plant-type-mapper';
 import { lightPercentToRaw, mapReading, mapRequirement, mapStatus } from '../core/status';
 
+interface DeviceConnectionResponse { success: boolean; message: string; }
+
 interface TypeData { types: PlantType[]; requirements: Map<string, PlantRequirement | null>; }
 @Injectable({ providedIn: 'root' })
 export class PlantsService {
@@ -38,6 +40,19 @@ export class PlantsService {
     return this.http.put<Plant>(`${API_URL}/plants/${id}`, { plantTypeId, nickname, imageUrl: imageUrl || null });
   }
   deletePlant(id: string): Observable<void> { return this.http.delete<void>(`${API_URL}/plants/${id}`); }
+
+  connectDevice(plantId: string): Observable<DeviceConnectionResponse> {
+    return this.http.post<DeviceConnectionResponse>(
+      `${API_URL}/devices/connect/${plantId}`,
+      null
+    );
+  }
+
+
+
+
+
+
   getReadings(plantId: string, limit = 100): Observable<SensorReading[]> {
     return this.http.get<ApiSensorReading[]>(`${API_URL}/plants/${plantId}/readings`, { params: { limit } }).pipe(map(rows => rows.map(mapReading)));
   }
