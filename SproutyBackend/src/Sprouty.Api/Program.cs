@@ -174,20 +174,24 @@ namespace Sprouty.Api
 
             var app = builder.Build();
 
+            // إنشاء الجداول تلقائياً في داتابيز السيرفر عند التشغيل
+            using (var scope = app.Services.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                dbContext.Database.Migrate();
+            }
+
             // Handle application exceptions globally
             app.UseMiddleware<ExceptionHandlingMiddleware>();
 
             // Configure the HTTP request pipeline.
-            if (app.Environment.IsDevelopment())
+            app.MapOpenApi();
+            app.UseSwaggerUI(options =>
             {
-                app.MapOpenApi();
-                app.UseSwaggerUI(options =>
-                {
-                    options.SwaggerEndpoint(
-                        "/openapi/v1.json",
-                        "Sprouty API v1");
-                });
-            }
+                options.SwaggerEndpoint(
+                    "/openapi/v1.json",
+                    "Sprouty API v1");
+            });
 
             // In Development the Angular proxy talks to the API over http://localhost:5170, which both the
             // "http" and "https" profiles listen on. Redirecting that to https would break the proxy
