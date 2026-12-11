@@ -293,10 +293,10 @@ With no device plugged in, the API logs one warning and keeps retrying quietly; 
 **Device simulator (no hardware needed)**: `tools/device-simulator.ps1` behaves like the ESP32 over HTTP:
 
 ```powershell
-.\tools\device-simulator.ps1 -SensorId <sensorId> -DeviceCode <SPR-...> -Scenario dry-then-water
+.\tools\device-simulator.ps1 -SensorId <sensorId> -DeviceCode <SPR-...>
 ```
 
-Scenarios: `healthy`, `dry-then-water` (the plant gets thirsty, then is watered and says thank you), `hot`.
+By default it runs in **live** mode like a real device, one reading every 5 seconds until you press **Q**: the soil dries a little with every reading (the plant gets thirsty, then is watered automatically), and keys change the room: **W** water, **D** dark on/off, **H** hot on/off, **R** normal. It remembers the plant on your computer, so next time `.\tools\device-simulator.ps1` alone is enough. Short scripted scenarios: `-Scenario healthy`, `dry-then-water`, `hot`.
 
 ---
 
@@ -312,6 +312,19 @@ dotnet test
 ```
 
 ---
+# 🌍 Online Version
+
+| Part | Where | Address |
+|---|---|---|
+| Backend API | MonsterASP.NET | [sprouty-api.runasp.net](https://sprouty-api.runasp.net) (health check: `/health`) |
+| Frontend | Vercel | _add the Vercel link here after the first deploy_ |
+
+The frontend calls `/api/...` on its own address, and [`SproutyFrontend/vercel.json`](SproutyFrontend/vercel.json) forwards those calls to the online API, so the browser needs no CORS setup and the frontend code needs no change. The same file sends every other address to `index.html`, so refreshing any page works.
+
+The ESP32 talks to the backend over USB, so a device plugged into a laptop reaches the backend running on that laptop, not the online one. Use the local setup for the live device demo; the online version works with manual readings or the device simulator (`-BaseUrl https://sprouty-api.runasp.net`).
+
+---
+
 # 📁 Project Files
 
 All project files are stored directly in this repository.
